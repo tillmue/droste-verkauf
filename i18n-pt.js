@@ -1417,6 +1417,7 @@ window.PT_DICT={
 "Benachrichtigung: aus": "Notificação: desligada",
 "Meinen Standort verwenden": "Usar minha localização",
 "Bild öffnen": "Abrir imagem",
+"Dieses Jahr nicht aufbauen": "Não montar este ano",
 "Zahl = offene Abholungen, ✓ = alles abgeholt": "Número = retiradas abertas, ✓ = tudo retirado",
 "Zahl = offene Stopps, ✓ = alles geliefert, grau = offene Aufträge": "Número = paradas abertas, ✓ = tudo entregue, cinza = pedidos abertos",
 "Zahl = offene Stopps, ✓ = alles geliefert": "Número = paradas abertas, ✓ = tudo entregue",

@@ -1418,6 +1418,7 @@ window.RO_DICT={
 "Benachrichtigung: aus": "Notificare: oprită",
 "Meinen Standort verwenden": "Folosește locația mea",
 "Bild öffnen": "Deschide imaginea",
+"Dieses Jahr nicht aufbauen": "Nu se montează anul acesta",
 "Zahl = offene Abholungen, ✓ = alles abgeholt": "Număr = ridicări deschise, ✓ = totul ridicat",
 "Zahl = offene Stopps, ✓ = alles geliefert, grau = offene Aufträge": "Număr = opriri deschise, ✓ = totul livrat, gri = comenzi deschise",
 "Zahl = offene Stopps, ✓ = alles geliefert": "Număr = opriri deschise, ✓ = totul livrat",

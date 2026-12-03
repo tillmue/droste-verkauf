@@ -467,7 +467,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-11-26 H';
+const APP_VERSION='2026-12-04 A';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -539,8 +539,10 @@ normalizeS();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 
 let tab='ich', cur={pen:{person:'',reason:''},det:{},zst:false,stand:null,date:todayStr(),xp:null,parsed:null,qtext:'',ptab:'aufg',cal:todayStr().slice(0,7),cday:todayStr(),pf:'',tfOpen:false,ntext:'',tf:null};
+/* Stände, die dieses Jahr nicht aufgebaut werden (off), erscheinen in keiner Auswahl; Daten bleiben erhalten */
+const actStands=()=>S.stands.filter(s=>!s.off);
 try{const c=JSON.parse(localStorage.getItem(KEY+'-ui'));if(c&&(S.stands.some(s=>s.id===c.stand)||String(c.stand).startsWith('p:')))cur.stand=c.stand}catch(e){}
-if(!cur.stand)cur.stand=(S.stands[0]||{}).id||null;
+if(!cur.stand)cur.stand=(actStands()[0]||{}).id||null;
 const keyOf=(st,d)=>st+'|'+d;
 const prod=id=>S.products.find(p=>p.id===id);
 const pname=id=>(prod(id)||{name:'?'}).name;
@@ -659,7 +661,7 @@ function standSel(){
   const k=cur.ssk||'p',pn=partnersList(),sel=k==='p'?cur.pstand:cur.stand;
   const tile=(id,name,sub)=>`<button class="stile ${id===sel?'on':''}" data-pl="sselpick" data-v="${esc(id)}"><b>${esc(name)}</b>${sub?`<small>${sub}</small>`:''}</button>`;
   return `<div class="n" style="font-size:21px;margin:0 0 12px">Stand wählen</div>${k==='z'?`<button class="btn sec" data-pl="sselpick" data-v="@all" style="margin:0 0 12px">Alle Stände (Gesamt)</button>`:''}
-    <div class="sgrid">${S.stands.map(x=>tile(x.id,x.name,x.address?esc(String(x.address).split(',')[0]):'')).join('')}</div>
+    <div class="sgrid">${actStands().map(x=>tile(x.id,x.name,x.address?esc(String(x.address).split(',')[0]):'')).join('')}</div>
     ${k==='v'&&pn.length?`<h3>Partnerstände</h3><div class="sgrid">${pn.map(x=>tile('p:'+x.n,x.n,'')).join('')}</div>`:''}
     <button class="btn sec" data-pl="sselclose" style="margin:14px 0 0">Schließen</button>`;
 }
@@ -692,6 +694,7 @@ function render(){
   document.body.classList.add('authed');
   {const n=uiNeu(),st=document.getElementById('uineu');if(st)st.media=n?'all':'not all';document.body.classList.toggle('ui-neu',n);document.documentElement.classList.toggle('shell',realRole(S.me)==='admin')}
   syncDelivered();
+  {const act=actStands(),off=id=>S.stands.some(x=>x.id===id&&x.off);if(act.length){if(off(cur.stand))cur.stand=act[0].id;if(off(cur.pstand))cur.pstand=act[0].id}}
   if(tab!==lastTab){if(lastTab&&!navBacking){navHist.push(lastTab);if(navHist.length>20)navHist.shift()}lastTab=tab;navBacking=false;cur.det={}}
   {const bb=document.getElementById('backbtn');if(bb)bb.hidden=(tab==='ich'||tab==='home')}
   document.body.classList.remove('gate');
@@ -1277,7 +1280,7 @@ function abendBlock(){
   if(has('kueche')){const m=mealOf(tm),c=attCounts(tm);if(m||c)lines.push(['Essen',(m?esc(m):'noch offen')+(c?' ('+c.fr+' Frühstück, '+c.mi+' Mittag)':'')])}
   if(has('anwSee')){const who=(S.attendance||[]).filter(a=>['ja','vm','nm'].includes((a.days||{})[tm])).map(a=>a.name),mb=(S.attendance||[]).filter(a=>(a.days||{})[tm]==='viell').length;
     lines.push(['Morgen da',who.length?who.length+' ('+who.slice(0,12).map(esc).join(', ')+')':'noch niemand eingetragen'+(mb?', vielleicht '+mb:'')])}
-  if(has('zahlen')&&has('anwSee')){const rows=S.stands.map(st=>{const e=S.entries[keyOf(st.id,td)];return e?{n:st.name,q:qtyOf(e),r:revOf(e)}:null}).filter(x=>x&&(x.q||x.r));
+  if(has('zahlen')&&has('anwSee')){const rows=actStands().map(st=>{const e=S.entries[keyOf(st.id,td)];return e?{n:st.name,q:qtyOf(e),r:revOf(e)}:null}).filter(x=>x&&(x.q||x.r));
     lines.push(['Verkauf heute',rows.length?rows.map(x=>esc(x.n)+' '+x.q+' Stk. '+eur0(x.r)).join(', ')+'. Gesamt '+rows.reduce((a,x)=>a+x.q,0)+' Stk. '+eur0(rows.reduce((a,x)=>a+x.r,0)):'noch nichts eingetragen'])}
   if(!lines.length)return '';
   return blk('Morgen',lines.map(([k,v])=>`<div class="row" style="display:block"><div class="p"><b>${k}</b></div><div class="n" style="font-weight:500;font-size:15px">${v}</div></div>`).join(''),{pill:pill('ab 17 Uhr','g')})}
@@ -1578,7 +1581,7 @@ cur.tf=newTf(cur.cday);cur.ef=newEf('saison',cur.cday);cur.ctab='saison';
 const wdD=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC,{weekday:'short',day:'2-digit',month:'2-digit'});
 const p2=n=>String(n).padStart(2,'0');
 const standNm=id=>{if(id&&String(id).startsWith('p:'))return String(id).slice(2);const x=S.stands.find(s=>s.id===id);return x?x.name:''};
-const standOpts=cur0=>`<option value="">Hof (Standard)</option>${S.stands.map(x=>`<option value="${x.id}" ${x.id===cur0?'selected':''}>${esc(x.name)}</option>`).join('')}<optgroup label="Partnerstände">${partnersList().map(p=>`<option value="p:${esc(p.n)}" ${('p:'+p.n)===cur0?'selected':''}>${esc(p.n)}</option>`).join('')}</optgroup>`;
+const standOpts=cur0=>`<option value="">Hof (Standard)</option>${actStands().map(x=>`<option value="${x.id}" ${x.id===cur0?'selected':''}>${esc(x.name)}</option>`).join('')}<optgroup label="Partnerstände">${partnersList().map(p=>`<option value="p:${esc(p.n)}" ${('p:'+p.n)===cur0?'selected':''}>${esc(p.n)}</option>`).join('')}</optgroup>`;
 const ST={idee:'Idee',bereit:'Bereit',gepostet:'Gepostet'};
 function softDel(x){if(x){x.deleted=true;x.deletedBy=S.me;x.deletedAt=Date.now()}}
 function archivHtml(){
@@ -1650,7 +1653,7 @@ const openReports=()=>S.reports.filter(r=>!r.deleted&&r.status!=='erledigt'&&(se
 function reportForm(){
   const f=cur.rf,sel=(a,b)=>a===b?'selected':'';
   const tiles=RCAT.filter(c=>c[0]!=='feld').map(([k,l])=>`<button class="rtile ${f.cat===k?'on':''}" data-pl="rcat" data-v="${k}">${l}</button>`).join('');
-  const opts=f.cat==='fahrzeug'?vehiclesList().concat(trailersList()).map(v=>[v,v]):f.cat==='maschine'?machinesList().map(v=>[v,v]):(f.cat==='stand'||f.cat==='nachschub'||f.cat==='strich')?S.stands.map(s=>[s.id,s.name]):null;
+  const opts=f.cat==='fahrzeug'?vehiclesList().concat(trailersList()).map(v=>[v,v]):f.cat==='maschine'?machinesList().map(v=>[v,v]):(f.cat==='stand'||f.cat==='nachschub'||f.cat==='strich')?actStands().map(s=>[s.id,s.name]):null;
   const objSel=opts?`<select class="t" id="rp-obj" style="margin-bottom:8px"><option value="">${(f.cat==='stand'||f.cat==='nachschub'||f.cat==='strich')?'Welcher Stand?':f.cat==='fahrzeug'?'Welches Fahrzeug?':'Welche Maschine?'}</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${sel(v,f.obj)}>${esc(l)}</option>`).join('')}</select>`:'';
   return `<div class="card pad formc"><label class="f">Was möchtest du melden?</label><div class="rgrid">${tiles}</div>
     ${f.cat?`${objSel}${f.cat==='nachschub'?`<input class="t" id="rp-qty" inputmode="numeric" placeholder="Wie viele Bäume? (mindestens ${NACH_MIN})" value="${esc(f.qty||'')}" style="margin-bottom:8px">`:''}<textarea class="t" id="rp-text" rows="3" placeholder="${f.cat==='nachschub'?'Welche Sorten und Größen? (optional)':f.cat==='strich'?'Notiz oder Zahlen (optional)':'Was ist los? (z. B. Schlauch undicht)'}">${esc(f.text)}</textarea>
@@ -1841,7 +1844,7 @@ function eventForm(){
     <input class="t" id="ef-title" placeholder="${insta?'Thema des Beitrags':lief?'Kunde oder Ort':'z. B. Stände aufbauen'}" value="${esc(f.title)}">
     <div class="mini" style="margin-top:8px"><input class="t" type="date" id="ef-date" value="${f.date}" style="min-width:0">
     ${insta?`<select class="t" id="ef-status">${Object.keys(ST).map(k=>`<option value="${k}" ${sel(k,f.status)}>${ST[k]}</option>`).join('')}</select>`:lief?`<input class="t" type="time" id="ef-time" value="${f.time||''}" style="min-width:0">`:`<input class="t" type="date" id="ef-end" value="${f.end||''}" style="min-width:0" title="Ende (optional)">`}</div>
-    ${lief?'':`<div class="mini" style="margin-top:8px"><input class="t" type="time" id="ef-time" value="${f.time||''}" style="min-width:0">${sais?`<input class="t" id="ef-place" list="ef-places" placeholder="Ort oder Stand (optional)" value="${esc(f.place||'')}" style="min-width:0"><datalist id="ef-places">${S.stands.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`:`<select class="t" id="ef-person"><option value="">Zuständig (optional)</option>${S.people.map(p=>`<option ${sel(p,f.person)}>${esc(p)}</option>`).join('')}</select>`}</div>`}
+    ${lief?'':`<div class="mini" style="margin-top:8px"><input class="t" type="time" id="ef-time" value="${f.time||''}" style="min-width:0">${sais?`<input class="t" id="ef-place" list="ef-places" placeholder="Ort oder Stand (optional)" value="${esc(f.place||'')}" style="min-width:0"><datalist id="ef-places">${actStands().map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`:`<select class="t" id="ef-person"><option value="">Zuständig (optional)</option>${S.people.map(p=>`<option ${sel(p,f.person)}>${esc(p)}</option>`).join('')}</select>`}</div>`}
     ${sais?`<div class="mini" style="margin-top:8px"><select class="t" id="ef-person"><option value="">Zuständig (optional)</option>${S.people.map(p=>`<option ${sel(p,f.person)}>${esc(p)}</option>`).join('')}</select>
     <select class="t" id="ef-remind"><option value="">Keine Erinnerung</option><option value="1h" ${sel('1h',f.remind)}>1 Stunde vorher</option><option value="1d" ${sel('1d',f.remind)}>1 Tag vorher</option></select></div>
     ${f.remind?'<div class="hint">Erinnerung per Push, sobald Push-Nachrichten aktiv sind.</div>':''}
@@ -2582,7 +2585,7 @@ function prodChart(a){
   return hbars(rows,v=>v+' Stk.');
 }
 function vStand(){
-  if(!S.stands.some(s=>s.id===cur.stand))cur.stand=S.stands[0].id;
+  if(!actStands().some(s=>s.id===cur.stand))cur.stand=actStands()[0].id;
   const a=stats(cur.stand),st=S.stands.find(s=>s.id===cur.stand);
   const days=a.dates.filter(d=>a.byDay[d]);
   $('#app').innerHTML=`${backupWarn()}${standPick('z')}
@@ -2607,8 +2610,8 @@ function vStand(){
 
 /* ---------- Gesamt ---------- */
 function vGesamt(){
-  const all=stats(S.stands.map(s=>s.id));
-  const per=S.stands.map(s=>({s,a:stats(s.id)})).sort((x,y)=>y.a.verk-x.a.verk||y.a.umsatz-x.a.umsatz);
+  const all=stats(actStands().map(s=>s.id));
+  const per=actStands().map(s=>({s,a:stats(s.id)})).sort((x,y)=>y.a.verk-x.a.verk||y.a.umsatz-x.a.umsatz);
   const days=all.dates.filter(d=>all.byDay[d]);
   const wd=[1,2,3,4,5,6,0].map(i=>({l:WD[i],v:all.byWd[i]})).filter(x=>x.v>0);
   $('#app').innerHTML=`${backupWarn()}
@@ -2620,7 +2623,7 @@ function vGesamt(){
     <div class="tile ${all.soll<0?'r':''}"><small>Soll-Bestand</small><b>${num(all.soll)} Stk.</b></div></div>`)}
   ${insights(all)}
   <section class="blk"><div class="blk-h"><h3>Gelieferte Bäume</h3></div><div class="scroll"><table><tr><th>Stand</th><th class="r">Geliefert</th><th class="r">Offen oder unterwegs</th></tr>
-  ${S.stands.map(s=>({n:s.name,...deliveredFor({id:s.id,n:s.name})})).concat(partnersList().map(p=>({n:p.n+' (Partner)',...deliveredFor({n:p.n})}))).map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${num(x.del)}</td><td class="r">${x.plan?num(x.plan):'–'}</td></tr>`).join('')}</table></div></section>
+  ${actStands().map(s=>({n:s.name,...deliveredFor({id:s.id,n:s.name})})).concat(partnersList().map(p=>({n:p.n+' (Partner)',...deliveredFor({n:p.n})}))).map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${num(x.del)}</td><td class="r">${x.plan?num(x.plan):'–'}</td></tr>`).join('')}</table></div></section>
   <div class="hint">Zählt Bäume aus Lieferscheinen und Stopps, die dem Namen des Stands oder Partners zugeordnet sind.</div>
   <section class="blk"><div class="blk-h"><h3>Ranking</h3></div><div class="hint" style="margin:-4px 0 6px">Stand antippen für Details</div><div class="scroll"><table><tr><th>#</th><th>Stand</th><th class="r">Verk.</th><th class="r">Bestand</th><th class="r">Umsatz</th><th class="r">Gewinn</th></tr>
   ${per.map((x,i)=>`<tr data-zs="${x.s.id}" style="cursor:pointer"><td>${i+1}</td><td>${esc(x.s.name)}</td><td class="r">${num(x.a.verk)}</td><td class="r ${x.a.soll<0?'neg':''}">${num(x.a.soll)}</td><td class="r">${eur0(x.a.umsatz)}</td><td class="r ${x.a.gewinn<0?'neg':''}">${eur0(x.a.gewinn)}</td></tr>`).join('')}
@@ -2648,7 +2651,7 @@ const standSeg=()=>{
 };
 function vStaende(){
   const pnames=partnersList(),isPn=v=>typeof v==='string'&&v.startsWith('p:')&&pnames.some(p=>'p:'+p.n===v);
-  const sid=(cur.pstand&&S.stands.some(x=>x.id===cur.pstand))?cur.pstand:(S.stands[0]||{}).id;cur.pstand=sid;
+  const sid=(cur.pstand&&actStands().some(x=>x.id===cur.pstand))?cur.pstand:(actStands()[0]||{}).id;cur.pstand=sid;
   const mode=['p','a','z'].includes(cur.pmode)?cur.pmode:'p',pk=S.packs.find(x=>x.id===sid);
   const chips=standPick('p');
   if(isPn(sid)){const pn=pnames.find(x=>'p:'+x.n===sid),dl=deliveredFor({n:pn.n});
@@ -3714,7 +3717,7 @@ function stopForm(){
   return `<div class="card pad formc"><label class="f">${pk?(f.id?'Abholung bearbeiten':'Neue Abholung'):(f.id?'Stopp bearbeiten':'Neuer Stopp')}</label>
     ${(!pk&&f.id)?`<label class="f">Tag</label><input class="t" type="date" id="sp-toDay" value="${esc(f.toDay||'')}" style="margin-bottom:8px">`:''}
     ${(!pk&&f.id&&(f.toDay||'')===((S.tours.find(y=>y.id===f.tourId)||{}).date))?`<label class="f">Tour</label><select class="t" id="sp-toTour" style="margin-bottom:8px">${S.tours.filter(x=>!x.deleted&&x.type!=='abholung'&&x.date===(S.tours.find(y=>y.id===f.tourId)||{}).date).map(x=>`<option value="${x.id}" ${(f.toTour||f.tourId)===x.id?'selected':''}>${esc(tourName(x))}${x.driver?' · '+esc(x.driver):''}</option>`).join('')}</select>`:''}
-    ${pk?'':`<select class="t" id="sp-standId" style="margin-bottom:8px"><option value="">Kunde oder Stand?</option>${S.stands.map(s=>`<option value="${s.id}" ${f.standId===s.id?'selected':''}>Stand: ${esc(s.name)}</option>`).join('')}<optgroup label="Partnerstände (nur Bäume, kein Aufbau)">${partnersList().map((p,i)=>`<option value="partner:${i}">Partner: ${esc(p.n)}</option>`).join('')}</optgroup></select>`}
+    ${pk?'':`<select class="t" id="sp-standId" style="margin-bottom:8px"><option value="">Kunde oder Stand?</option>${actStands().map(s=>`<option value="${s.id}" ${f.standId===s.id?'selected':''}>Stand: ${esc(s.name)}</option>`).join('')}<optgroup label="Partnerstände (nur Bäume, kein Aufbau)">${partnersList().map((p,i)=>`<option value="partner:${i}">Partner: ${esc(p.n)}</option>`).join('')}</optgroup></select>`}
     <input class="t" id="sp-name" placeholder="${pk?'Kunde / Firma':'Name'}" value="${esc(f.name)}">
     ${pk?'':`<input class="t" id="sp-address" placeholder="Adresse (Straße, PLZ Ort)" value="${esc(f.address)}" style="margin-top:8px">`}
     <div class="mini" style="margin-top:8px"><input class="t" type="time" id="sp-time" value="${f.time}" style="min-width:0"><input class="t" id="sp-phone" inputmode="tel" placeholder="Telefon" value="${esc(f.phone)}" style="min-width:0"></div>
@@ -4103,7 +4106,7 @@ function vDaten(){
   ${isAdmin()&&CLOUD?(()=>{const ok=S.people.filter(n=>S.approved[n]!==false&&(S.pushOn||{})[n]);return `<div class="hint">Benachrichtigungen an: ${ok.length} von ${S.people.filter(n=>S.approved[n]!==false).length}. Wer „aus“ hat, bekommt keine Erinnerung und keine Meldungen. Die Person muss im Profil Benachrichtigungen aktivieren.</div>`})():''}
   ${appUsers()}
   <div class="card pad"><div class="hint">Rollen: Admin, Chef, Verkauf, Team (Standard), Schonung, Fahrer, Demo. Was jede Rolle darf, stellst du weiter unten unter Berechtigungen ein.</div>
-  <input class="t" id="team-q" placeholder="Person suchen" value="${esc(cur.teamq||'')}" autocomplete="off" style="margin:10px 0 6px">${S.people.map((p,i)=>`<details data-det="pe-${i}" class="pers" data-nm="${esc(p.toLowerCase())}" ${cur.det['pe-'+i]?'open':''} ${cur.teamq&&!p.toLowerCase().includes(String(cur.teamq).toLowerCase())?'style="display:none"':''}><summary><span class="pn">${esc(p)}</span><span class="p">${esc(ROLE[roleOf(p)]||roleOf(p))}</span>${isAdmin()&&CLOUD?`<span class="p" style="font-size:12px;color:${(S.pushOn||{})[p]?'var(--green)':'var(--red)'}">${(S.pushOn||{})[p]?'Push an':'Push aus'}</span><span class="dot" style="background:${(S.pushOn||{})[p]?'var(--green)':'var(--red)'}"></span>`:''}</summary><div class="p" style="margin:12px 0 -2px;word-break:break-all">${esc((S.emails||{})[p]||"")}${isAdmin()&&CLOUD?((S.pushOn||{})[p]?' · <span style="color:var(--green-t)">Benachrichtigung: an</span>':' · <span style="color:var(--red-t)">Benachrichtigung: aus'+(((S.pushErr||{})[p])?' ('+esc(S.pushErr[p])+')':'')+'</span>'):''}</div><div class="edit"><input class="t" data-pe="${i}" value="${esc(p)}" ${CLOUD&&!isAdmin()?'readonly':''}><select class="t" style="width:110px" data-role="${i}" ${CLOUD&&p===S.me?'disabled':''}>${Object.keys(ROLE).map(r=>`<option value="${r}" ${roleOf(p)===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select>${CLOUD&&p===S.me?'':`<button class="x" data-del-pe="${i}">×</button>`}</div>${CLOUD?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Steht am Stand</span><select class="t" style="width:170px" data-pstand="${i}"><option value="">kein fester Stand</option>${S.stands.map(s=>`<option value="${s.id}" ${(S.pstand||{})[p]===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>${(S.pstand||{})[p]?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Isst Frühstück am Hof</span><select class="t" style="width:170px" data-pbf="${i}"><option value="">nein</option><option value="1" ${(S.pbf||{})[p]?'selected':''}>ja</option></select></div>`:''}`:''}${isAdmin()&&CLOUD?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Isst immer (Frühstück und Mittag)</span><select class="t" style="width:170px" data-palways="${i}"><option value="">nein</option><option value="1" ${(S.pAlways||{})[p]?'selected':''}>ja, jeden Tag</option></select></div>`:''}${isAdmin()&&CLOUD&&(S.userIds||{})[p]?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Benachrichtigung testen</span><button class="btn sec" data-pl="pushtest" data-v="${esc(p)}" style="margin:0;width:170px">Testnachricht senden</button></div>`:''}${permBlock(p,i)}</details>`).join('')}
+  <input class="t" id="team-q" placeholder="Person suchen" value="${esc(cur.teamq||'')}" autocomplete="off" style="margin:10px 0 6px">${S.people.map((p,i)=>`<details data-det="pe-${i}" class="pers" data-nm="${esc(p.toLowerCase())}" ${cur.det['pe-'+i]?'open':''} ${cur.teamq&&!p.toLowerCase().includes(String(cur.teamq).toLowerCase())?'style="display:none"':''}><summary><span class="pn">${esc(p)}</span><span class="p">${esc(ROLE[roleOf(p)]||roleOf(p))}</span>${isAdmin()&&CLOUD?`<span class="p" style="font-size:12px;color:${(S.pushOn||{})[p]?'var(--green)':'var(--red)'}">${(S.pushOn||{})[p]?'Push an':'Push aus'}</span><span class="dot" style="background:${(S.pushOn||{})[p]?'var(--green)':'var(--red)'}"></span>`:''}</summary><div class="p" style="margin:12px 0 -2px;word-break:break-all">${esc((S.emails||{})[p]||"")}${isAdmin()&&CLOUD?((S.pushOn||{})[p]?' · <span style="color:var(--green-t)">Benachrichtigung: an</span>':' · <span style="color:var(--red-t)">Benachrichtigung: aus'+(((S.pushErr||{})[p])?' ('+esc(S.pushErr[p])+')':'')+'</span>'):''}</div><div class="edit"><input class="t" data-pe="${i}" value="${esc(p)}" ${CLOUD&&!isAdmin()?'readonly':''}><select class="t" style="width:110px" data-role="${i}" ${CLOUD&&p===S.me?'disabled':''}>${Object.keys(ROLE).map(r=>`<option value="${r}" ${roleOf(p)===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select>${CLOUD&&p===S.me?'':`<button class="x" data-del-pe="${i}">×</button>`}</div>${CLOUD?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Steht am Stand</span><select class="t" style="width:170px" data-pstand="${i}"><option value="">kein fester Stand</option>${actStands().map(s=>`<option value="${s.id}" ${(S.pstand||{})[p]===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>${(S.pstand||{})[p]?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Isst Frühstück am Hof</span><select class="t" style="width:170px" data-pbf="${i}"><option value="">nein</option><option value="1" ${(S.pbf||{})[p]?'selected':''}>ja</option></select></div>`:''}`:''}${isAdmin()&&CLOUD?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Isst immer (Frühstück und Mittag)</span><select class="t" style="width:170px" data-palways="${i}"><option value="">nein</option><option value="1" ${(S.pAlways||{})[p]?'selected':''}>ja, jeden Tag</option></select></div>`:''}${isAdmin()&&CLOUD&&(S.userIds||{})[p]?`<div class="edit" style="margin-top:-2px"><span class="p" style="flex:1;align-self:center">Benachrichtigung testen</span><button class="btn sec" data-pl="pushtest" data-v="${esc(p)}" style="margin:0;width:170px">Testnachricht senden</button></div>`:''}${permBlock(p,i)}</details>`).join('')}
   ${CLOUD?'':'<button class="btn sec" id="addPe">+ Person</button>'}<button class="btn sec" data-pl="einstopen">Einstand-Strafbierkiste vergeben</button></div>
   ${rightsMatrix()}
   <h2>Import (Kalender, Aufgaben, Packlisten)</h2>
@@ -4163,7 +4166,7 @@ function vDaten(){
   <button class="btn sec" id="bImp">Backup einspielen …</button>
   <input type="file" id="fImp" accept=".json,application/json" hidden></div>
   <h2>Stände & Kosten</h2>
-  ${S.stands.map(s=>`<div class="card pad"><div class="edit"><input class="t" data-sn="${s.id}" value="${esc(s.name)}"><button class="x" data-del-s="${s.id}">×</button></div>
+  ${S.stands.map(s=>`<div class="card pad"><div class="edit"><input class="t" data-sn="${s.id}" value="${esc(s.name)}"><button class="x" data-del-s="${s.id}">×</button></div><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" data-soff="${s.id}" ${s.off?'checked':''}> Dieses Jahr nicht aufbauen</label>
     <label class="f">Adresse des Stands (für die Route in Google Maps und Karten)</label><input class="t" data-sa="${s.id}" value="${esc(s.address||'')}" placeholder="Straße Nr., PLZ Ort" autocomplete="street-address">
     <label class="f">Ansprechpartner / Telefon</label><input class="t" data-sx="contact" data-sid="${s.id}" value="${esc(s.contact||'')}">
     <label class="f">Öffnungszeiten</label><input class="t" data-sx="hours" data-sid="${s.id}" value="${esc(s.hours||'')}">
@@ -4254,6 +4257,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.sx){S.stands.find(s=>s.id===t.dataset.sid)[t.dataset.sx]=t.value.trim();save()}
   if(t.dataset.sa){const s0=S.stands.find(s=>s.id===t.dataset.sa);s0.address=t.value.trim();delete s0.lat;delete s0.lng;save();cur.sgeo=false;ensureStandCoords()}
   if(t.dataset.sc){S.stands.find(s=>s.id===t.dataset.sid)[t.dataset.sc]=pf(t.value);save()}
+  if(t.dataset.soff){const x=S.stands.find(s=>s.id===t.dataset.soff);if(t.checked)x.off=true;else x.off=false;save();render()}
 });
 
 document.addEventListener('click',ev=>{
