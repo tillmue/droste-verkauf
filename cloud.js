@@ -149,7 +149,7 @@ function initCloud(FB) {
     const base = FB.collection(db, name);
     let qs = [base];
     if (name === 'notes' && profile.role !== 'admin') qs = [FB.query(base, FB.where('ownerUid', '==', uid))];
-    if (name === 'broadcasts') qs = [FB.query(base, FB.where('created', '>', Date.now() - 36 * 3600 * 1000))];
+    if (name === 'broadcasts') qs = [FB.query(base, FB.where('created', '>', Date.now() - 14 * 24 * 3600 * 1000))];
     if (name === 'questions' && !['admin', 'demo'].includes(profile.role)) qs = [FB.query(base, FB.where('byUid', '==', uid))];
     if (name === 'tours' && !T.permFor(profile, 'toursAll') && !T.permFor(profile, 'lieferplanung'))
       qs = [FB.query(base, FB.where('driver', '==', profile.name)), FB.query(base, FB.where('codriver', '==', profile.name)), FB.query(base, FB.where('codriver2', '==', profile.name)), FB.query(base, FB.where('packer', '==', profile.name))];

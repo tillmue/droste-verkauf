@@ -502,3 +502,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **06.12.2026 B:** Mitteilungen bleiben 24 Stunden auf der Startseite (Block "Mitteilungen", `bcastBlock`, Sammlung `broadcasts`, Regel: Mitglieder lesen, schreiben nur die Function; Abfrage `created` der letzten 36 h) und erscheinen beim ersten Öffnen danach als Pop-up (`bcastPopup`, pro Gerät gemerkt in `droste-bc-seen`, nicht für den Absender). Anzeige in der Sprache der Person über `trl`. Regeln deployt 06.12.
 
 - **06.12.2026 C:** Mitteilungen in Signalfarben (Gelb mit rotem Rand, Pop-up mit roter Kopfzeile, Klassen `.blk.bc`, `.bcpop`). Chef und Admin können in Plan, Meldungen bei jeder Meldung "Als Mitteilung an alle" wählen: öffnet das Mitteilungs-Pop-up mit dem Meldungstext zum Bearbeiten (`rbcast`).
+
+- **06.12.2026 D:** Block "Mitteilungen" ist antippbar und öffnet die Liste aller Mitteilungen der letzten 14 Tage (`bcastList`, `bclist`); die Abfrage in `cloud.js` lädt jetzt 14 Tage, die Startseite zeigt weiter nur 24 Stunden.

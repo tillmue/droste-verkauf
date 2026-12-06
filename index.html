@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-06 C';
+const APP_VERSION='2026-12-06 D';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -1705,7 +1705,15 @@ const bcText=b=>(b.trl&&b.trl[LANG])||b.text;
 const bcWhen=b=>new Date(b.created).toLocaleString(LOC,{weekday:'short',hour:'2-digit',minute:'2-digit'});
 function bcastBlock(){
   const l=bcRecent();if(!l.length)return '';
-  return `<section class="blk bc"><div class="blk-h"><h3>📣 Mitteilung${l.length>1?'en':''}</h3><span class="pill">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div><div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}</section>`;
+  return `<section class="blk bc click" data-pl="bclist"><div class="blk-h"><h3>📣 Mitteilung${l.length>1?'en':''}</h3><span class="pill">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div><div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}<div class="p" style="padding:6px 0 8px;font-weight:700">Tippen: alle Mitteilungen ansehen →</div></section>`;
+}
+/* Reiter "Mitteilungen": alle der letzten 14 Tage, neueste zuerst */
+function bcastList(){
+  const all=(S.broadcasts||[]).filter(b=>b&&b.text).sort((a,b)=>(b.created||0)-(a.created||0));
+  const d=document.createElement('div');d.className='cheers bcpop';
+  d.innerHTML=`<div style="max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch"><p><b>📣 Alle Mitteilungen</b></p>${all.length?all.map(b=>`<div style="text-align:left;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.2)"><div style="font-size:17px;line-height:1.4;font-weight:700">${esc(bcText(b))}</div><div class="hint">${esc(b.by||'')} · ${new Date(b.created).toLocaleString(LOC,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>`).join(''):'<div class="hint">Keine Mitteilungen in den letzten 14 Tagen.</div>'}<button class="btn" data-no="1" style="padding:16px">Schließen</button></div>`;
+  d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d)d.remove()});
+  document.body.appendChild(d);
 }
 function bcastPopup(){
   if(cur.bcPop||!S.myUid)return;
@@ -2282,6 +2290,7 @@ document.addEventListener('click',ev=>{
   if(a==='sddone'){const t=S.tasks.find(x=>x.id===cur.sd);if(!t)return;cur.sheet='';cur.sd='';cur.sdf=null;render();return askConfirm(`„${t.title}“ wirklich als erledigt markieren?`,'Ja, erledigt',()=>completeTask(t.id))}
   if(a==='rankv'){cur.rankv=v;return render()}
   if(a==='bcast'){sendBroadcast();return}
+  if(a==='bclist'){bcastList();return}
   if(a==='rbcast'){const r=S.reports.find(x=>x.id===v);if(r)sendBroadcast(r.text||'');return}
   if(a==='pushtest'){const uid0=(S.userIds||{})[v];if(!uid0||!window.cloud||!window.cloud.testPush)return;toast('Testnachricht an '+v+' wird gesendet …');
     window.cloud.testPush(uid0).then(r=>{if(!r.devices)alert(v+' hat kein Gerät für Benachrichtigungen angemeldet.\n\nDie Person soll die App öffnen, im Profil Benachrichtigungen einschalten und die Erlaubnis geben.');
