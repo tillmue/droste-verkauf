@@ -46,7 +46,7 @@ function initCloud(FB) {
     feld:     { get: () => T.S.feld.map(x => [x.id, x]), put: m => { T.S.feld = Object.values(m); }, del: false, maps: ['bal'] },
     tours:    { get: () => T.S.tours.map(x => [x.id, x]), put: m => { T.S.tours = Object.values(m); }, del: false, maps: ['stops', 'loaded', 'pack'] },
     questions:{ get: () => T.S.questions.map(x => [x.id, x]), put: m => { T.S.questions = Object.values(m); }, del: false },
-    broadcasts: { get: () => [], put: m => { T.S.broadcasts = Object.values(m); }, del: false },
+    broadcasts: { get: () => [], put: m => { T.S.broadcasts = Object.entries(m).map(([id, x]) => Object.assign({}, x, { id })); }, del: false },
     stats:    { get: () => [], put: m => { T.S.stats = m.ranking || {}; T.S.attStats = (m.attendance && m.attendance.days) || {}; }, del: false },
     attendance: { get: () => (T.S.attendance || []).map(x => [x.id, x]), put: m => { T.S.attendance = Object.values(m); }, del: false, maps: ['days', 'locf', 'locm', 'chk'], mapDel: true },
     treeSpots: { get: () => (T.S.treeSpots || []).map(x => [x.id, x]), put: m => { T.S.treeSpots = Object.values(m); }, del: false },

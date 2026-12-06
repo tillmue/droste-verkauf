@@ -506,3 +506,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **06.12.2026 D:** Block "Mitteilungen" ist antippbar und öffnet die Liste aller Mitteilungen der letzten 14 Tage (`bcastList`, `bclist`); die Abfrage in `cloud.js` lädt jetzt 14 Tage, die Startseite zeigt weiter nur 24 Stunden.
 
 - **06.12.2026 E:** Mitteilungs-Pop-up gilt ab dem Anzeigen als gesehen (nicht erst bei "Verstanden"), erscheint also pro Gerät und Mitteilung genau einmal; danach nur noch Startseite und Liste.
+
+- **06.12.2026 F:** Fehler behoben: Mitteilungs-Dokumente haben kein Feld `id` (von der Function per `add` angelegt), deshalb galt keine als gesehen und das Pop-up kam bei jedem Neuzeichnen (Reiterwechsel). `cloud.js` setzt die Dokument-ID jetzt als `id`.
