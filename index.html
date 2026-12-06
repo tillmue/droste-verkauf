@@ -467,7 +467,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-04 A';
+const APP_VERSION='2026-12-06 A';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -1319,7 +1319,7 @@ function vIchAlt(){
   const myTours=S.tours.filter(t=>!t.deleted&&t.type!=='abholung'&&t.status!=='beendet'&&t.date>=td&&t.date<=shiftDate(td,7)&&isCrew(t,me)).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
   $('#app').innerHTML=`${backupWarn()}${canApprove()?freigabeBig():''}<h2 style="margin-top:4px">Hallo ${esc(me)}</h2><div class="hint" style="margin-top:-4px">${hello}</div>${gateStatus()}${gateList()}
   <div id="wx" style="margin:8px 0 14px">${wxHtml()}</div>${beerBlock()}
-  <div class="mini" style="margin-bottom:14px"><button class="qtile g" data-pl="dtask"><b>+</b>Aufgabe hinzufügen</button><button class="qtile o" data-pl="drep"><b>!</b>Meldung machen</button></div>
+  <div class="mini" style="margin-bottom:14px"><button class="qtile g" data-pl="dtask"><b>+</b>Aufgabe hinzufügen</button><button class="qtile o" data-pl="drep"><b>!</b>Meldung machen</button></div>${canBroadcast()?`<div class="mini" style="margin:-6px 0 14px"><button class="qtile" data-pl="bcast"><b>📣</b>Mitteilung an alle</button></div>`:''}
   ${nQ?`<div class="tbanner" data-go="einstellungen">${nQ} Frage${nQ>1?'n':''} zur App, tippen zum Lesen →</div>`:''}
   ${blk('Aktive Meldungen',`<div class="p" style="padding:2px 0 10px">${nRep?'Tippen zum Ansehen und Bearbeiten':'Gerade ist nichts gemeldet.'}</div>`,{go:'gomeld',tone:nRep?'o':'',pill:pill(nRep,nRep?'o':'g')})}
   ${abendBlock()}
@@ -1379,7 +1379,7 @@ function vIch(){
   const nQ=isAdmin()?S.questions.filter(q=>!q.deleted&&!q.done).length:0;
   const myTours=S.tours.filter(t=>!t.deleted&&t.type!=='abholung'&&t.status!=='beendet'&&t.date>=td&&t.date<=shiftDate(td,7)&&isCrew(t,me)).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
   $('#app').innerHTML=`${backupWarn()}${canApprove()?freigabeBig():''}<h2 style="margin-top:4px">Hallo ${esc(me)}</h2><div class="hint" style="margin-top:-4px">${hello}</div>${adminTodo()}<div class="sec-h first">Anwesenheit</div>${gateStatus()}${gateList()}
-  <div class="mini" style="margin:14px 0 0"><button class="qtile g" data-pl="dtask"><b>+</b>Aufgabe hinzufügen</button><button class="qtile o" data-pl="drep"><b>!</b>Meldung machen</button></div>
+  <div class="mini" style="margin:14px 0 0"><button class="qtile g" data-pl="dtask"><b>+</b>Aufgabe hinzufügen</button><button class="qtile o" data-pl="drep"><b>!</b>Meldung machen</button></div>${canBroadcast()?`<div class="mini" style="margin:8px 0 0"><button class="qtile" data-pl="bcast"><b>📣</b>Mitteilung an alle</button></div>`:''}
   ${nQ?`<div class="tbanner" data-go="einstellungen">${nQ} Frage${nQ>1?'n':''} zur App, tippen zum Lesen →</div>`:''}
   <div class="sec-h">Aufgaben und Meldungen</div>
   ${blk('Aktive Meldungen',`<div class="p" style="padding:2px 0 10px">${nRep?'Tippen zum Ansehen und Bearbeiten':'Gerade ist nichts gemeldet.'}</div>`,{go:'gomeld',tone:nRep?'o':'',pill:pill(nRep,nRep?'o':'g')})}
@@ -1684,6 +1684,22 @@ const HICON={ich:icon('ich'),plan:icon('plan'),staende:icon('staende'),lieferung
 function vHome(items,oc){
   const nRep=seeAllReports()?openReports().length:0;
   $('#app').innerHTML=`<h2 style="margin-top:4px">Hallo ${esc(S.me)}</h2><div class="hgrid">${items.map(i=>{const b=i[0]==='plan'&&oc?oc:i[0]==='plan'&&nRep?nRep:0;return `<button class="htile" data-pl="gotab" data-v="${i[0]}"><span class="hic">${HICON[i[0]]||i[1]}${b?`<i class="hbd">${b}</i>`:''}</span><span>${i[2]}</span></button>`}).join('')}</div>`;
+}
+/* Mitteilung an alle: nur Chef und Admin, Push über Cloud Function broadcast */
+const canBroadcast=()=>isAdmin()||roleOf(S.me)==='chef';
+function sendBroadcast(){
+  if(!canBroadcast()||!window.cloud||!window.cloud.broadcast)return;
+  const d=document.createElement('div');d.className='cheers';
+  d.innerHTML=`<div><p><b>Mitteilung an alle</b></p><div class="hint" style="margin-bottom:8px">Alle Mitarbeiter bekommen sie als Push, in ihrer Sprache.</div><textarea class="t" id="bc-text" rows="5" maxlength="500" placeholder="Was sollen alle wissen?"></textarea><div style="height:14px"></div><button class="btn" data-ok="1" style="padding:16px">An alle senden</button><div style="height:14px"></div><button class="btn sec" data-no="1" style="padding:16px">Abbrechen</button></div>`;
+  let busy=false;
+  d.addEventListener('click',async e=>{const x=e.target;
+    if(x.dataset.ok){if(busy)return;const txt=(d.querySelector('#bc-text').value||'').trim();if(!txt)return alert('Bitte einen Text eintragen.');
+      if(!confirm('Diese Mitteilung jetzt an alle senden?\n\n'+txt))return;
+      busy=true;x.textContent='Wird gesendet …';
+      try{const r=await window.cloud.broadcast(txt);d.innerHTML=`<div><p><b>Gesendet an ${r.persons} von ${r.total} Personen.</b></p><div class="hint" style="margin-bottom:10px">${r.persons<r.total?'Die anderen haben Benachrichtigungen nicht eingeschaltet.':''}</div><button class="btn" data-no="1" style="padding:16px">Schließen</button></div>`}
+      catch(err){busy=false;x.textContent='An alle senden';alert('Senden hat nicht geklappt: '+(err&&err.message||err))}}
+    else if(x.dataset.no||x===d)d.remove()});
+  document.body.appendChild(d);setTimeout(()=>{const t=d.querySelector('#bc-text');if(t)t.focus()},50);
 }
 function askQuestion(){
   const d=document.createElement('div');d.className='cheers';
@@ -2235,6 +2251,7 @@ document.addEventListener('click',ev=>{
       save();closeSheet();toast('Gespeichert')})();return}
   if(a==='sddone'){const t=S.tasks.find(x=>x.id===cur.sd);if(!t)return;cur.sheet='';cur.sd='';cur.sdf=null;render();return askConfirm(`„${t.title}“ wirklich als erledigt markieren?`,'Ja, erledigt',()=>completeTask(t.id))}
   if(a==='rankv'){cur.rankv=v;return render()}
+  if(a==='bcast'){sendBroadcast();return}
   if(a==='pushtest'){const uid0=(S.userIds||{})[v];if(!uid0||!window.cloud||!window.cloud.testPush)return;toast('Testnachricht an '+v+' wird gesendet …');
     window.cloud.testPush(uid0).then(r=>{if(!r.devices)alert(v+' hat kein Gerät für Benachrichtigungen angemeldet.\n\nDie Person soll die App öffnen, im Profil Benachrichtigungen einschalten und die Erlaubnis geben.');
       else if(r.sent)alert('Testnachricht an '+v+' gesendet ('+r.sent+' von '+r.devices+' Geräten angenommen).\n\nKommt sie bei der Person nicht an, liegt es am Telefon: Mitteilungen für die App in den Geräteeinstellungen prüfen, Nicht stören und Fokus ausschalten.');

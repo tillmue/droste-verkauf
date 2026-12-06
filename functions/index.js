@@ -63,7 +63,7 @@ async function approvedUsers() {
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
-async function pushTo(user, text) {
+async function pushTo(user, text, title) {
   const tokens = user.fcmTokens || [];
   if (!tokens.length) return 0;
   const lang = user.lang === 'ro' ? 'ro' : user.lang === 'pt' ? 'pt' : 'de';
@@ -75,7 +75,7 @@ async function pushTo(user, text) {
     try {
       await admin.messaging().send({
         token,
-        data: { title: T.title[lang] || T.title.de, body, url: './' },
+        data: { title: title ? (typeof title === 'function' ? title(lang) : title) : (T.title[lang] || T.title.de), body, url: './' },
         webpush: { headers: { Urgency: 'high', TTL: '86400' } }
       });
       ok++;
@@ -119,6 +119,27 @@ exports.sendTestPush = onCall(async req => {
     }
   }
   return { sent, devices: tokens.length, failed, errs: errs.slice(0, 3) };
+});
+
+/* Mitteilung an alle (nur Chef und Admin): Push an alle freigegebenen Geräte, in der Sprache der Person */
+exports.broadcast = onCall({ timeoutSeconds: 120 }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Bitte anmelden');
+  const me = await db.collection('users').doc(req.auth.uid).get();
+  const m = me.exists ? me.data() : null;
+  if (!m || m.approved !== true || (m.role !== 'admin' && m.role !== 'chef')) throw new HttpsError('permission-denied', 'Nur Chef und Admin');
+  const text = String((req.data && req.data.text) || '').trim().slice(0, 500);
+  if (!text) throw new HttpsError('invalid-argument', 'Text fehlt');
+  let tr = { de: [text], ro: [text], pt: [text] };
+  try { tr = await translateAll([text]); } catch (e) { console.error('Übersetzung Mitteilung fehlgeschlagen', e.message); }
+  const from = m.name || 'Hof Droste';
+  const users = (await approvedUsers()).filter(u => u.id !== req.auth.uid && (u.fcmTokens || []).length);
+  let persons = 0;
+  for (const u of users) {
+    const ok = await pushTo(u, lang => (tr[lang] && tr[lang][0]) || text, lang => pick(lang, `Mitteilung von ${from}`, `Mesaj de la ${from}`, `Aviso de ${from}`));
+    if (ok) persons++;
+  }
+  await db.collection('broadcasts').add({ text, by: from, byUid: req.auth.uid, created: Date.now(), persons, trl: { de: tr.de[0], ro: tr.ro[0], pt: tr.pt[0] } });
+  return { persons, total: (await approvedUsers()).length - 1 };
 });
 
 /* 1. Neue Zuweisung */

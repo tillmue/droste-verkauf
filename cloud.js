@@ -301,6 +301,7 @@ function initCloud(FB) {
       try { await FB.deleteToken(FB.getMessaging(app)); } catch (e) {}
     },
     setAlways: (name, on) => FB.updateDoc(FB.doc(db, 'users', T.S.userIds[name]), { alwaysEat: !!on }),
+    async broadcast(text) { const r = await FB.httpsCallable(FB.getFunctions(app, 'europe-west1'), 'broadcast')({ text }); return r.data; },
     async testPush(userId) { const r = await FB.httpsCallable(FB.getFunctions(app, 'europe-west1'), 'sendTestPush')({ userId }); return r.data; },
     async routeMatrix(p) { const r = await FB.httpsCallable(FB.getFunctions(app, 'europe-west1'), 'routeMatrix')(p); return r.data; },
     async routeLegs(p) { const r = await FB.httpsCallable(FB.getFunctions(app, 'europe-west1'), 'routeLegs')(p); return r.data; },
