@@ -244,6 +244,16 @@ nav button.on{background:var(--green);color:#fff}
 .blk.t-g{border-color:rgba(46,158,79,.75)}.blk.t-g .blk-h h3{color:#7fe0a0}
 .blk>details{border-top:0}.blk>details>summary{padding:0;color:var(--link);font-weight:700}.blk>details[open]>summary{margin-bottom:8px}
 .btn.no{background:transparent;border:2px solid var(--red);color:#ff8a7a}
+/* Mitteilungen an alle: Signalfarben, nicht zu übersehen */
+.blk.bc{background:#FFD60A;border:3px solid #E5252A;color:#1D1D1F;box-shadow:0 0 0 4px rgba(229,37,42,.18)}
+.blk.bc .blk-h h3{color:#B3000F;font-size:19px;text-transform:uppercase;letter-spacing:.04em}
+.blk.bc .pill{background:#E5252A;color:#fff}
+.blk.bc .row{border-color:rgba(0,0,0,.2)}
+.blk.bc .n{font-size:18px;font-weight:800;line-height:1.35;color:#1D1D1F}
+.blk.bc .p{color:#3b3b3b}
+.bcpop>div{background:#FFD60A!important;color:#1D1D1F!important;border:4px solid #E5252A;box-shadow:0 0 0 6px rgba(229,37,42,.3)}
+.bcpop .hint,.bcpop p{color:#1D1D1F!important}
+.bcpop p b{display:block;background:#E5252A;color:#fff;margin:-18px -18px 12px;padding:12px 14px;font-size:18px;text-transform:uppercase;letter-spacing:.04em}
 .blk.t-o{border-color:var(--orange)}.blk.t-o .blk-h h3{color:var(--orange)}
 .blk.t-r{border-color:var(--red-t)}
 .pill{display:inline-block;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700;background:rgba(124,192,255,.2);color:var(--link);white-space:nowrap}
@@ -467,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-06 B';
+const APP_VERSION='2026-12-06 C';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -1674,7 +1684,8 @@ function planMeld(){
     const body=`<div style="margin-top:2px">${esc(trF(r,'text'))}</div>
       ${r.photo?(url?`<img class="rimg" src="${url}" alt="" data-pl="fzoom" data-v="${esc(url)}" style="max-height:200px;object-fit:cover">`:`<div class="hint">${IMGERR[r.photo]?'Foto konnte nicht geladen werden (Fehler: '+esc(IMGERR[r.photo])+').':'Foto wird geladen …'}</div>`):''}
       <div class="p" style="margin:6px 0 8px">Gemeldet von ${esc(r.by||'?')} · ${new Date(r.created||Date.now()).toLocaleDateString(LOC,{day:'2-digit',month:'2-digit'})}</div>${r.assignedTo?`<div class="p" style="margin:-4px 0 8px">Zugewiesen von ${esc(r.assignedBy||'?')} an ${esc(r.assignedTo)}</div>`:''}
-      ${all&&s!=='erledigt'?`<div class="mini" style="margin:0 0 10px"><button class="btn sec" data-pl="rassign" data-v="${r.id}" style="margin:0">Zuweisen</button>${s==='offen'?`<button class="btn sec" data-pl="rwork" data-v="${r.id}" style="margin:0">In Arbeit</button>`:''}<button class="btn" data-pl="rdone" data-v="${r.id}" style="margin:0">Erledigt</button></div>`:''}`;
+      ${all&&s!=='erledigt'?`<div class="mini" style="margin:0 0 10px"><button class="btn sec" data-pl="rassign" data-v="${r.id}" style="margin:0">Zuweisen</button>${s==='offen'?`<button class="btn sec" data-pl="rwork" data-v="${r.id}" style="margin:0">In Arbeit</button>`:''}<button class="btn" data-pl="rdone" data-v="${r.id}" style="margin:0">Erledigt</button></div>`:''}
+      ${canBroadcast()?`<div class="mini" style="margin:0 0 10px"><button class="btn sec" data-pl="rbcast" data-v="${r.id}" style="margin:0">📣 Als Mitteilung an alle</button></div>`:''}`;
     return blk(`${r.urgent?'<span class="bdg">Dringend</span> ':''}${catName(r.cat)}${repObj(r)?' · '+esc(repObj(r)):''}`,body,{tone:r.urgent&&s!=='erledigt'?'r':'',pill:pill(RST[r.status]||RST.neu,s==='erledigt'?'g':s==='arbeit'?'o':'')})};
   return `<button class="qtile o" data-pl="drep" style="width:100%;flex-direction:row;justify-content:center;gap:12px;margin:4px 0 12px"><b>!</b>Neue Meldung</button>${seg}${list.map(card).join('')||'<div class="hint">Keine Meldungen in dieser Ansicht.</div>'}`;
 }
@@ -1694,22 +1705,22 @@ const bcText=b=>(b.trl&&b.trl[LANG])||b.text;
 const bcWhen=b=>new Date(b.created).toLocaleString(LOC,{weekday:'short',hour:'2-digit',minute:'2-digit'});
 function bcastBlock(){
   const l=bcRecent();if(!l.length)return '';
-  return `<section class="blk t-o"><div class="blk-h"><h3>Mitteilungen</h3><span class="pill o">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div><div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}</section>`;
+  return `<section class="blk bc"><div class="blk-h"><h3>📣 Mitteilung${l.length>1?'en':''}</h3><span class="pill">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div><div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}</section>`;
 }
 function bcastPopup(){
   if(cur.bcPop||!S.myUid)return;
   let seen=[];try{seen=JSON.parse(localStorage.getItem('droste-bc-seen')||'[]')}catch(e){}
   const un=bcRecent().filter(b=>b.byUid!==S.myUid&&!seen.includes(b.id));if(!un.length)return;
   cur.bcPop=true;
-  const d=document.createElement('div');d.className='cheers';
-  d.innerHTML=`<div><p><b>Mitteilung${un.length>1?'en':''} von ${un.length>1?'Hof Droste':esc(un[0].by||'Hof Droste')}</b></p>${un.map(b=>`<div style="text-align:left;margin:10px 0;font-size:17px;line-height:1.4">${esc(bcText(b))}${un.length>1?`<div class="hint">${esc(b.by||'')} · ${esc(bcWhen(b))}</div>`:''}</div>`).join('')}<div style="height:8px"></div><button class="btn" data-no="1" style="padding:16px">Verstanden</button></div>`;
+  const d=document.createElement('div');d.className='cheers bcpop';
+  d.innerHTML=`<div><p><b>📣 Mitteilung${un.length>1?'en':''} von ${un.length>1?'Hof Droste':esc(un[0].by||'Hof Droste')}</b></p>${un.map(b=>`<div style="text-align:left;margin:10px 0;font-size:17px;line-height:1.4">${esc(bcText(b))}${un.length>1?`<div class="hint">${esc(b.by||'')} · ${esc(bcWhen(b))}</div>`:''}</div>`).join('')}<div style="height:8px"></div><button class="btn" data-no="1" style="padding:16px">Verstanden</button></div>`;
   d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d){try{localStorage.setItem('droste-bc-seen',JSON.stringify(seen.concat(un.map(b=>b.id)).slice(-50)))}catch(x){}cur.bcPop=false;d.remove()}});
   document.body.appendChild(d);
 }
-function sendBroadcast(){
+function sendBroadcast(pre){
   if(!canBroadcast()||!window.cloud||!window.cloud.broadcast)return;
   const d=document.createElement('div');d.className='cheers';
-  d.innerHTML=`<div><p><b>Mitteilung an alle</b></p><div class="hint" style="margin-bottom:8px">Alle Mitarbeiter bekommen sie als Push, in ihrer Sprache.</div><textarea class="t" id="bc-text" rows="5" maxlength="500" placeholder="Was sollen alle wissen?"></textarea><div style="height:14px"></div><button class="btn" data-ok="1" style="padding:16px">An alle senden</button><div style="height:14px"></div><button class="btn sec" data-no="1" style="padding:16px">Abbrechen</button></div>`;
+  d.innerHTML=`<div><p><b>Mitteilung an alle</b></p><div class="hint" style="margin-bottom:8px">Alle Mitarbeiter bekommen sie als Push, in ihrer Sprache.</div><textarea class="t" id="bc-text" rows="5" maxlength="500" placeholder="Was sollen alle wissen?">${esc(pre||'')}</textarea><div style="height:14px"></div><button class="btn" data-ok="1" style="padding:16px">An alle senden</button><div style="height:14px"></div><button class="btn sec" data-no="1" style="padding:16px">Abbrechen</button></div>`;
   let busy=false;
   d.addEventListener('click',async e=>{const x=e.target;
     if(x.dataset.ok){if(busy)return;const txt=(d.querySelector('#bc-text').value||'').trim();if(!txt)return alert('Bitte einen Text eintragen.');
@@ -2271,6 +2282,7 @@ document.addEventListener('click',ev=>{
   if(a==='sddone'){const t=S.tasks.find(x=>x.id===cur.sd);if(!t)return;cur.sheet='';cur.sd='';cur.sdf=null;render();return askConfirm(`„${t.title}“ wirklich als erledigt markieren?`,'Ja, erledigt',()=>completeTask(t.id))}
   if(a==='rankv'){cur.rankv=v;return render()}
   if(a==='bcast'){sendBroadcast();return}
+  if(a==='rbcast'){const r=S.reports.find(x=>x.id===v);if(r)sendBroadcast(r.text||'');return}
   if(a==='pushtest'){const uid0=(S.userIds||{})[v];if(!uid0||!window.cloud||!window.cloud.testPush)return;toast('Testnachricht an '+v+' wird gesendet …');
     window.cloud.testPush(uid0).then(r=>{if(!r.devices)alert(v+' hat kein Gerät für Benachrichtigungen angemeldet.\n\nDie Person soll die App öffnen, im Profil Benachrichtigungen einschalten und die Erlaubnis geben.');
       else if(r.sent)alert('Testnachricht an '+v+' gesendet ('+r.sent+' von '+r.devices+' Geräten angenommen).\n\nKommt sie bei der Person nicht an, liegt es am Telefon: Mitteilungen für die App in den Geräteeinstellungen prüfen, Nicht stören und Fokus ausschalten.');
