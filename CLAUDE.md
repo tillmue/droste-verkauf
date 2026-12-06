@@ -504,3 +504,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **06.12.2026 C:** Mitteilungen in Signalfarben (Gelb mit rotem Rand, Pop-up mit roter Kopfzeile, Klassen `.blk.bc`, `.bcpop`). Chef und Admin können in Plan, Meldungen bei jeder Meldung "Als Mitteilung an alle" wählen: öffnet das Mitteilungs-Pop-up mit dem Meldungstext zum Bearbeiten (`rbcast`).
 
 - **06.12.2026 D:** Block "Mitteilungen" ist antippbar und öffnet die Liste aller Mitteilungen der letzten 14 Tage (`bcastList`, `bclist`); die Abfrage in `cloud.js` lädt jetzt 14 Tage, die Startseite zeigt weiter nur 24 Stunden.
+
+- **06.12.2026 E:** Mitteilungs-Pop-up gilt ab dem Anzeigen als gesehen (nicht erst bei "Verstanden"), erscheint also pro Gerät und Mitteilung genau einmal; danach nur noch Startseite und Liste.

@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-06 D';
+const APP_VERSION='2026-12-06 E';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -1720,9 +1720,10 @@ function bcastPopup(){
   let seen=[];try{seen=JSON.parse(localStorage.getItem('droste-bc-seen')||'[]')}catch(e){}
   const un=bcRecent().filter(b=>b.byUid!==S.myUid&&!seen.includes(b.id));if(!un.length)return;
   cur.bcPop=true;
+  try{localStorage.setItem('droste-bc-seen',JSON.stringify(seen.concat(un.map(b=>b.id)).slice(-50)))}catch(x){}
   const d=document.createElement('div');d.className='cheers bcpop';
   d.innerHTML=`<div><p><b>📣 Mitteilung${un.length>1?'en':''} von ${un.length>1?'Hof Droste':esc(un[0].by||'Hof Droste')}</b></p>${un.map(b=>`<div style="text-align:left;margin:10px 0;font-size:17px;line-height:1.4">${esc(bcText(b))}${un.length>1?`<div class="hint">${esc(b.by||'')} · ${esc(bcWhen(b))}</div>`:''}</div>`).join('')}<div style="height:8px"></div><button class="btn" data-no="1" style="padding:16px">Verstanden</button></div>`;
-  d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d){try{localStorage.setItem('droste-bc-seen',JSON.stringify(seen.concat(un.map(b=>b.id)).slice(-50)))}catch(x){}cur.bcPop=false;d.remove()}});
+  d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d){cur.bcPop=false;d.remove()}});
   document.body.appendChild(d);
 }
 function sendBroadcast(pre){
