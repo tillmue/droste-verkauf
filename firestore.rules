@@ -164,6 +164,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Mitteilungen an alle: von der Cloud Function broadcast geschrieben, jedes Mitglied liest
+    match /broadcasts/{id} {
+      allow read: if isMember();
+      allow write: if false;
+    }
+
     // Fragen zur App: jeder stellt, nur Admin liest alle und markiert
     match /questions/{id} {
       allow read: if isMember() && (role() == 'admin' || role() == 'demo' || resource.data.byUid == request.auth.uid);

@@ -467,7 +467,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-06 A';
+const APP_VERSION='2026-12-06 B';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -510,7 +510,7 @@ const DEFAULT=()=>({
 let S;
 function normalizeS(){
   const D=['Cedric','Felix','Magnus','Lukas','Till','Rolf'];
-  S.tasks=S.tasks||[];S.notes=S.notes||[];S.events=S.events||[];S.penalties=S.penalties||[];S.shopping=S.shopping||[];S.reports=S.reports||[];S.orders=S.orders||[];S.bestellungen=S.bestellungen||[];S.days=S.days||[];S.rolesCfg=S.rolesCfg||{};S.questions=S.questions||[];S.stats=S.stats||{};S.treeSpots=S.treeSpots||[];S.attendance=S.attendance||[];S.meals=S.meals||[];S.attMan=S.attMan||[];S.attStats=S.attStats||{};S.packs=S.packs||[];S.tours=S.tours||[];S.feld=S.feld||[];S.perms=S.perms||{};S.traits=S.traits||{};S.approved=S.approved||{};S.emailVerified=S.emailVerified||{};S.hofInfo=S.hofInfo||{address:''};
+  S.tasks=S.tasks||[];S.notes=S.notes||[];S.events=S.events||[];S.penalties=S.penalties||[];S.shopping=S.shopping||[];S.reports=S.reports||[];S.orders=S.orders||[];S.bestellungen=S.bestellungen||[];S.days=S.days||[];S.rolesCfg=S.rolesCfg||{};S.questions=S.questions||[];S.broadcasts=S.broadcasts||[];S.stats=S.stats||{};S.treeSpots=S.treeSpots||[];S.attendance=S.attendance||[];S.meals=S.meals||[];S.attMan=S.attMan||[];S.attStats=S.attStats||{};S.packs=S.packs||[];S.tours=S.tours||[];S.feld=S.feld||[];S.perms=S.perms||{};S.traits=S.traits||{};S.approved=S.approved||{};S.emailVerified=S.emailVerified||{};S.hofInfo=S.hofInfo||{address:''};
   if(CLOUD){S.people=S.people||[];S.roles=S.roles||{}}
   else{S.people=[...D,...(S.people||[]).filter(n=>!D.includes(n))];
     S.roles=S.roles||{};D.forEach(n=>{if(!S.roles[n])S.roles[n]=n==='Till'?'admin':n==='Rolf'?'verkauf':'team'})}
@@ -694,6 +694,7 @@ function render(){
   document.body.classList.add('authed');
   {const n=uiNeu(),st=document.getElementById('uineu');if(st)st.media=n?'all':'not all';document.body.classList.toggle('ui-neu',n);document.documentElement.classList.toggle('shell',realRole(S.me)==='admin')}
   syncDelivered();
+  if(CLOUD&&typeof bcastPopup==='function')setTimeout(bcastPopup,300);
   {const act=actStands(),off=id=>S.stands.some(x=>x.id===id&&x.off);if(act.length){if(off(cur.stand))cur.stand=act[0].id;if(off(cur.pstand))cur.pstand=act[0].id}}
   if(tab!==lastTab){if(lastTab&&!navBacking){navHist.push(lastTab);if(navHist.length>20)navHist.shift()}lastTab=tab;navBacking=false;cur.det={}}
   {const bb=document.getElementById('backbtn');if(bb)bb.hidden=(tab==='ich'||tab==='home')}
@@ -1317,7 +1318,7 @@ function vIchAlt(){
   const blk=(title,body,o={})=>`<section class="blk${o.tone?' t-'+o.tone:''}${o.go?' click':''}"${o.go?` data-pl="${o.go}"`:''}><div class="blk-h"><h3>${title}</h3>${o.pill||''}</div>${body}</section>`;
   const nQ=isAdmin()?S.questions.filter(q=>!q.deleted&&!q.done).length:0;
   const myTours=S.tours.filter(t=>!t.deleted&&t.type!=='abholung'&&t.status!=='beendet'&&t.date>=td&&t.date<=shiftDate(td,7)&&isCrew(t,me)).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
-  $('#app').innerHTML=`${backupWarn()}${canApprove()?freigabeBig():''}<h2 style="margin-top:4px">Hallo ${esc(me)}</h2><div class="hint" style="margin-top:-4px">${hello}</div>${gateStatus()}${gateList()}
+  $('#app').innerHTML=`${backupWarn()}${canApprove()?freigabeBig():''}<h2 style="margin-top:4px">Hallo ${esc(me)}</h2><div class="hint" style="margin-top:-4px">${hello}</div>${bcastBlock()}${gateStatus()}${gateList()}
   <div id="wx" style="margin:8px 0 14px">${wxHtml()}</div>${beerBlock()}
   <div class="mini" style="margin-bottom:14px"><button class="qtile g" data-pl="dtask"><b>+</b>Aufgabe hinzufügen</button><button class="qtile o" data-pl="drep"><b>!</b>Meldung machen</button></div>${canBroadcast()?`<div class="mini" style="margin:-6px 0 14px"><button class="qtile" data-pl="bcast"><b>📣</b>Mitteilung an alle</button></div>`:''}
   ${nQ?`<div class="tbanner" data-go="einstellungen">${nQ} Frage${nQ>1?'n':''} zur App, tippen zum Lesen →</div>`:''}
@@ -1378,7 +1379,7 @@ function vIch(){
   const blk=(title,body,o={})=>`<section class="blk${o.tone?' t-'+o.tone:''}${o.go?' click':''}"${o.go?` data-pl="${o.go}"`:''}><div class="blk-h"><h3>${title}</h3>${o.pill||''}</div>${body}</section>`;
   const nQ=isAdmin()?S.questions.filter(q=>!q.deleted&&!q.done).length:0;
   const myTours=S.tours.filter(t=>!t.deleted&&t.type!=='abholung'&&t.status!=='beendet'&&t.date>=td&&t.date<=shiftDate(td,7)&&isCrew(t,me)).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
-  $('#app').innerHTML=`${backupWarn()}${canApprove()?freigabeBig():''}<h2 style="margin-top:4px">Hallo ${esc(me)}</h2><div class="hint" style="margin-top:-4px">${hello}</div>${adminTodo()}<div class="sec-h first">Anwesenheit</div>${gateStatus()}${gateList()}
+  $('#app').innerHTML=`${backupWarn()}${canApprove()?freigabeBig():''}<h2 style="margin-top:4px">Hallo ${esc(me)}</h2><div class="hint" style="margin-top:-4px">${hello}</div>${bcastBlock()}${adminTodo()}<div class="sec-h first">Anwesenheit</div>${gateStatus()}${gateList()}
   <div class="mini" style="margin:14px 0 0"><button class="qtile g" data-pl="dtask"><b>+</b>Aufgabe hinzufügen</button><button class="qtile o" data-pl="drep"><b>!</b>Meldung machen</button></div>${canBroadcast()?`<div class="mini" style="margin:8px 0 0"><button class="qtile" data-pl="bcast"><b>📣</b>Mitteilung an alle</button></div>`:''}
   ${nQ?`<div class="tbanner" data-go="einstellungen">${nQ} Frage${nQ>1?'n':''} zur App, tippen zum Lesen →</div>`:''}
   <div class="sec-h">Aufgaben und Meldungen</div>
@@ -1687,6 +1688,24 @@ function vHome(items,oc){
 }
 /* Mitteilung an alle: nur Chef und Admin, Push über Cloud Function broadcast */
 const canBroadcast=()=>isAdmin()||roleOf(S.me)==='chef';
+/* Mitteilungen an alle: 24 Stunden auf der Startseite, beim ersten Öffnen danach als Pop-up (pro Gerät gemerkt) */
+const bcRecent=()=>(S.broadcasts||[]).filter(b=>b&&b.text&&Date.now()-(b.created||0)<864e5).sort((a,b)=>(b.created||0)-(a.created||0));
+const bcText=b=>(b.trl&&b.trl[LANG])||b.text;
+const bcWhen=b=>new Date(b.created).toLocaleString(LOC,{weekday:'short',hour:'2-digit',minute:'2-digit'});
+function bcastBlock(){
+  const l=bcRecent();if(!l.length)return '';
+  return `<section class="blk t-o"><div class="blk-h"><h3>Mitteilungen</h3><span class="pill o">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div><div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}</section>`;
+}
+function bcastPopup(){
+  if(cur.bcPop||!S.myUid)return;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('droste-bc-seen')||'[]')}catch(e){}
+  const un=bcRecent().filter(b=>b.byUid!==S.myUid&&!seen.includes(b.id));if(!un.length)return;
+  cur.bcPop=true;
+  const d=document.createElement('div');d.className='cheers';
+  d.innerHTML=`<div><p><b>Mitteilung${un.length>1?'en':''} von ${un.length>1?'Hof Droste':esc(un[0].by||'Hof Droste')}</b></p>${un.map(b=>`<div style="text-align:left;margin:10px 0;font-size:17px;line-height:1.4">${esc(bcText(b))}${un.length>1?`<div class="hint">${esc(b.by||'')} · ${esc(bcWhen(b))}</div>`:''}</div>`).join('')}<div style="height:8px"></div><button class="btn" data-no="1" style="padding:16px">Verstanden</button></div>`;
+  d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d){try{localStorage.setItem('droste-bc-seen',JSON.stringify(seen.concat(un.map(b=>b.id)).slice(-50)))}catch(x){}cur.bcPop=false;d.remove()}});
+  document.body.appendChild(d);
+}
 function sendBroadcast(){
   if(!canBroadcast()||!window.cloud||!window.cloud.broadcast)return;
   const d=document.createElement('div');d.className='cheers';
@@ -4344,7 +4363,7 @@ let needR=false;
 const editing=()=>{const a=document.activeElement,sh=document.getElementById('sheet');return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&($('#app').contains(a)||(sh&&sh.contains(a))))};
 function softRender(){if(editing()){needR=true;return}needR=false;render()}
 document.addEventListener('focusout',()=>{if(needR)setTimeout(()=>{if(!editing()){needR=false;render()}},250)});
-function wipe(){try{localStorage.removeItem(KEY)}catch(e){}hofbarUpdate(true);Object.assign(S,{orders:[],bestellungen:[],days:[],rolesCfg:{},feld:[],tours:[],reports:[],questions:[],stats:{},perms:{},packs:[],shopping:[],hofInfo:{address:''},tasks:[],events:[],notes:[],penalties:[],emailVerified:{},moves:[],entries:{},products:[],stands:[],people:[],roles:{},approved:{},userIds:{},me:'',myUid:''})}
+function wipe(){try{localStorage.removeItem(KEY)}catch(e){}hofbarUpdate(true);Object.assign(S,{orders:[],bestellungen:[],days:[],rolesCfg:{},feld:[],tours:[],reports:[],questions:[],broadcasts:[],stats:{},perms:{},packs:[],shopping:[],hofInfo:{address:''},tasks:[],events:[],notes:[],penalties:[],emailVerified:{},moves:[],entries:{},products:[],stands:[],people:[],roles:{},approved:{},userIds:{},me:'',myUid:''})}
 function backupLocal(){try{const raw=localStorage.getItem(KEY);if(raw&&!localStorage.getItem(KEY+'-lokal'))localStorage.setItem(KEY+'-lokal',raw)}catch(e){}}
 const APP={rollTasks,get S(){return S},set S(v){S=v},cur,render:()=>render(),softRender,updateHeader,toast,wipe,backupLocal,defaults:DEFAULT,presetFor,permFor:(pr,k)=>{const r=pr.role;if(r==='admin'||r==='demo')return true;const ov=pr.perms||{};return ov[k]!==undefined?!!ov[k]:!!presetFor(r)[k]},ready:false,status:'',setCloud(c){cur.cloud=c}};
 window.APP=APP;

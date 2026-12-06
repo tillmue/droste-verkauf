@@ -46,6 +46,7 @@ function initCloud(FB) {
     feld:     { get: () => T.S.feld.map(x => [x.id, x]), put: m => { T.S.feld = Object.values(m); }, del: false, maps: ['bal'] },
     tours:    { get: () => T.S.tours.map(x => [x.id, x]), put: m => { T.S.tours = Object.values(m); }, del: false, maps: ['stops', 'loaded', 'pack'] },
     questions:{ get: () => T.S.questions.map(x => [x.id, x]), put: m => { T.S.questions = Object.values(m); }, del: false },
+    broadcasts: { get: () => [], put: m => { T.S.broadcasts = Object.values(m); }, del: false },
     stats:    { get: () => [], put: m => { T.S.stats = m.ranking || {}; T.S.attStats = (m.attendance && m.attendance.days) || {}; }, del: false },
     attendance: { get: () => (T.S.attendance || []).map(x => [x.id, x]), put: m => { T.S.attendance = Object.values(m); }, del: false, maps: ['days', 'locf', 'locm', 'chk'], mapDel: true },
     treeSpots: { get: () => (T.S.treeSpots || []).map(x => [x.id, x]), put: m => { T.S.treeSpots = Object.values(m); }, del: false },
@@ -148,6 +149,7 @@ function initCloud(FB) {
     const base = FB.collection(db, name);
     let qs = [base];
     if (name === 'notes' && profile.role !== 'admin') qs = [FB.query(base, FB.where('ownerUid', '==', uid))];
+    if (name === 'broadcasts') qs = [FB.query(base, FB.where('created', '>', Date.now() - 36 * 3600 * 1000))];
     if (name === 'questions' && !['admin', 'demo'].includes(profile.role)) qs = [FB.query(base, FB.where('byUid', '==', uid))];
     if (name === 'tours' && !T.permFor(profile, 'toursAll') && !T.permFor(profile, 'lieferplanung'))
       qs = [FB.query(base, FB.where('driver', '==', profile.name)), FB.query(base, FB.where('codriver', '==', profile.name)), FB.query(base, FB.where('codriver2', '==', profile.name)), FB.query(base, FB.where('packer', '==', profile.name))];
@@ -190,7 +192,7 @@ function initCloud(FB) {
     deactivate(); activeKey = key; T.attReady = false;
     T.backupLocal();
     const S = T.S;
-    S.tasks = []; S.events = []; S.notes = []; S.penalties = []; S.shopping = []; S.reports = []; S.orders = []; S.bestellungen = []; S.days = []; S.questions = []; S.stats = {}; S.attendance = []; S.treeSpots = []; S.meals = []; S.attMan = []; S.attStats = {}; S.packs = []; S.tours = []; S.feld = []; S.hofInfo = { address: '' }; S.moves = []; S.entries = {}; S.products = []; S.stands = [];
+    S.tasks = []; S.events = []; S.notes = []; S.penalties = []; S.shopping = []; S.reports = []; S.orders = []; S.bestellungen = []; S.days = []; S.questions = []; S.broadcasts = []; S.stats = {}; S.attendance = []; S.treeSpots = []; S.meals = []; S.attMan = []; S.attStats = {}; S.packs = []; S.tours = []; S.feld = []; S.hofInfo = { address: '' }; S.moves = []; S.entries = {}; S.products = []; S.stands = [];
     unsubs.push(FB.onSnapshot(FB.collection(db, 'users'), snap => {
       const arr = []; snap.forEach(ds => arr.push({ id: ds.id, ...ds.data() }));
       arr.sort((a, b) => (a.created || 0) - (b.created || 0));
@@ -198,7 +200,7 @@ function initCloud(FB) {
       arr.forEach(u => { if (u.alwaysEat) S.pAlways[u.name] = true; if ((u.fcmTokens || []).length) S.pushOn[u.name] = true; else if (u.pushErr) S.pushErr[u.name] = u.pushErr; S.roles[u.name] = u.role; S.approved[u.name] = u.approved === true; S.userIds[u.name] = u.id; S.emails[u.name] = u.email || ''; S.emailVerified[u.name] = u.emailVerified === true; if (u.perms) S.perms[u.name] = u.perms; if (u.stand) S.pstand[u.name] = u.stand; if (u.bfHof) S.pbf[u.name] = true; if (u.kraft || u.lizenz) S.traits[u.name] = { kraft: u.kraft || 'normal', lizenz: u.lizenz || '' }; });
       T.softRender();
     }, err => console.error('users', err)));
-    ['tasks', 'events', 'notes', 'penalties', 'products', 'stands', 'settings', 'packs', 'reports', 'stats', 'questions'].forEach(listen);
+    ['tasks', 'events', 'notes', 'penalties', 'products', 'stands', 'settings', 'packs', 'reports', 'stats', 'questions', 'broadcasts'].forEach(listen);
     if (T.permFor(p, 'verkauf') || T.permFor(p, 'zahlen')) ['moves', 'sales'].forEach(listen);
     if (T.permFor(p, 'lieferungen') || T.permFor(p, 'lieferplanung')) { listen('tours'); listen('days'); }
     if (T.permFor(p, 'lieferplanung')) { listen('orders'); listen('bestellungen'); }
