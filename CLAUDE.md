@@ -512,3 +512,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **08.12.2026 A:** Alle Verkaufshöfe sind Stände (`stands/<id>.partner=true`: meyer, niendieck, buschmann, sannemann, hoppe, sehlmeyer, massmann) mit Verkauf, Bestand, Zahlen, Adresse und Öffnungszeiten (Website-Stand 08.12.). Standwahl zeigt "Höfe" getrennt, unter Aufbau/Abbau nur Adresse, Zeiten und Lieferungen. `partnersList()` blendet Namen aus, die als Hof-Stand angelegt sind.
 
 - **08.12.2026 B:** Aufträge mit `noStand:true` zählen nicht als Lieferung/Bestand eines Standes (Meyer-Nordhofe Handschein 19.11., 2 Bäume, auf Tills Wunsch; Auftrag bleibt erhalten).
+
+- **08.12.2026 C:** Admin sieht oben im Reiter Zahlen "Wer darf die Zahlen sehen?" (Haken je Person, `zahlenAccess`, nutzt das Recht `zahlen`). Wer nur `zahlen` ohne `staende` hat, bekommt den Reiter Stände mit Zahlen, ohne Packlisten.

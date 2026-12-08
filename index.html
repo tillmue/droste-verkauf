@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-08 B';
+const APP_VERSION='2026-12-08 C';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -715,12 +715,13 @@ function render(){
   {const ar=$('#asrole');if(ar){if(realRole(S.me)==='demo'){ar.style.display='';ar.innerHTML=ASROLES.map(r=>`<option value="${r}" ${roleOf(S.me)===r?'selected':''}>${ROLE[r]}</option>`).join('')}else ar.style.display='none'}}
   if(tab==='erfassen'&&!has('verkauf'))tab='staende';
   if(tab==='zahlen'&&!has('zahlen'))tab='staende';
+  if(tab==='staende'&&!has('staende')&&has('zahlen'))tab='zahlen';
   if(tab==='lieferungen'&&!has('lieferungen')&&!has('bstand'))tab='plan';
   if(tab==='feld'&&!has('feld'))tab='plan';
   if(tab!=='feld')cur.fedit=false;
   if(!cur.fedit||tab!=='feld')document.body.classList.remove('fedit');
   if(tab==='auswertung'&&!isAdmin())tab='einstellungen';
-  const items=[['ich',icon('ich'),'Übersicht'],['plan',icon('plan'),'Plan'],has('staende')?['staende',icon('staende'),'Stände']:null,(has('lieferungen')||has('bstand'))?['lieferungen',icon('lieferungen'),has('lieferungen')?'Logistik':'Standorte']:null,has('feld')?['feld',icon('feld'),'Schonung']:null,has('preise')?['preise',icon('preise'),'Preise']:null,has('kueche')?['kueche',icon('kueche'),'Küche']:null].filter(Boolean);
+  const items=[['ich',icon('ich'),'Übersicht'],['plan',icon('plan'),'Plan'],(has('staende')||has('zahlen'))?['staende',icon('staende'),'Stände']:null,(has('lieferungen')||has('bstand'))?['lieferungen',icon('lieferungen'),has('lieferungen')?'Logistik':'Standorte']:null,has('feld')?['feld',icon('feld'),'Schonung']:null,has('preise')?['preise',icon('preise'),'Preise']:null,has('kueche')?['kueche',icon('kueche'),'Küche']:null].filter(Boolean);
   {const vis=items.map(i=>i[0]);if(['staende','lieferungen','feld','preise','kueche'].includes(tab)&&!vis.includes(tab))tab='plan';if((tab==='erfassen'||tab==='zahlen')&&!vis.includes('staende'))tab='plan'}
   const nav=$('#nav'),oc=openCount();nav.style.display='';
   if(homeMode()){
@@ -2643,11 +2644,17 @@ function prodChart(a){
   const rows=Object.entries(a.byProd).map(([id,q])=>({l:pname(id),v:q})).sort((x,y)=>y.v-x.v).slice(0,12);
   return hbars(rows,v=>v+' Stk.');
 }
+/* Admin: Recht "Zahlen ansehen" direkt im Reiter Zahlen je Person an- und abwählen */
+function zahlenAccess(){
+  if(!isAdmin())return '';
+  const l=S.people.map((p,i)=>({p,i,on:!!permsOf(p).zahlen})).filter(x=>roleOf(x.p)!=='admin'&&S.approved[x.p]!==false).sort((a,b)=>(b.on-a.on)||a.p.localeCompare(b.p,'de'));
+  return `<details data-det="zacc" ${cur.det.zacc?'open':''}><summary>Wer darf die Zahlen sehen? (${l.filter(x=>x.on).length})</summary>${l.map(x=>`<label class="pk" style="min-height:44px"><input type="checkbox" data-perm="${x.i}|zahlen" ${x.on?'checked':''}> ${esc(x.p)}</label>`).join('')}<div class="hint">Gilt für alle Stände. Du als Admin siehst sie immer.</div></details>`;
+}
 function vStand(){
   if(!actStands().some(s=>s.id===cur.stand))cur.stand=actStands()[0].id;
   const a=stats(cur.stand),st=S.stands.find(s=>s.id===cur.stand);
   const days=a.dates.filter(d=>a.byDay[d]);
-  $('#app').innerHTML=`${backupWarn()}${standPick('z')}
+  $('#app').innerHTML=`${backupWarn()}${zahlenAccess()}${standPick('z')}
   <h2 style="margin-top:4px">${esc(st.name)}</h2>
   ${blk('Kennzahlen',`<div class="tiles" style="margin:0 0 8px">
     <div class="tile b"><small>Verkäufe</small><b>${num(a.verk)} Stk.</b></div>
@@ -2673,7 +2680,7 @@ function vGesamt(){
   const per=actStands().map(s=>({s,a:stats(s.id)})).sort((x,y)=>y.a.verk-x.a.verk||y.a.umsatz-x.a.umsatz);
   const days=all.dates.filter(d=>all.byDay[d]);
   const wd=[1,2,3,4,5,6,0].map(i=>({l:WD[i],v:all.byWd[i]})).filter(x=>x.v>0);
-  $('#app').innerHTML=`${backupWarn()}
+  $('#app').innerHTML=`${backupWarn()}${zahlenAccess()}
   <h2 style="margin-top:4px">Alle Stände</h2>
   ${blk('Kennzahlen',`<div class="tiles" style="margin:0 0 8px">
     <div class="tile b"><small>Verkäufe</small><b>${num(all.verk)} Stk.</b></div>
@@ -2703,7 +2710,7 @@ const PMODE={p:'Packen',a:'Aufbau',z:'Abbau'};
 const PLAN_IDS=['porta','media','schmidt','kallmeyer','hasbergen','quick','duetmann'];
 const PORDER=['stand','wichtig','avobox','huette','werkzeug'];
 const standSeg=()=>{
-  let c=[['staende','Aufbau/Abbau'],has('verkauf')?['erfassen','Verkauf']:null,has('zahlen')?['zahlen','Zahlen']:null].filter(Boolean);
+  let c=[has('staende')?['staende','Aufbau/Abbau']:null,has('verkauf')?['erfassen','Verkauf']:null,has('zahlen')?['zahlen','Zahlen']:null].filter(Boolean);
   if(salesStarted())c=c.slice(1).concat([c[0]]);
   if(c.length<2)return '';
   return `<div class="seg">${c.map(([k,l])=>`<button class="${tab===k?'on':''}" data-pl="stab" data-v="${k}">${l}</button>`).join('')}</div>`;
