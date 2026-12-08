@@ -128,17 +128,18 @@ exports.broadcast = onCall({ timeoutSeconds: 120 }, async req => {
   const m = me.exists ? me.data() : null;
   if (!m || m.approved !== true || (m.role !== 'admin' && m.role !== 'chef')) throw new HttpsError('permission-denied', 'Nur Chef und Admin');
   const text = String((req.data && req.data.text) || '').trim().slice(0, 500);
-  if (!text) throw new HttpsError('invalid-argument', 'Text fehlt');
+  const photos = (Array.isArray(req.data && req.data.photos) ? req.data.photos : []).filter(p => typeof p === 'string' && /^(mitteilungen|meldungen)\/[\w-]+\.jpg$/.test(p)).slice(0, 4);
+  if (!text && !photos.length) throw new HttpsError('invalid-argument', 'Text oder Foto fehlt');
   let tr = { de: [text], ro: [text], pt: [text] };
-  try { tr = await translateAll([text]); } catch (e) { console.error('Übersetzung Mitteilung fehlgeschlagen', e.message); }
+  try { if (text) tr = await translateAll([text]); } catch (e) { console.error('Übersetzung Mitteilung fehlgeschlagen', e.message); }
   const from = m.name || 'Hof Droste';
   const users = (await approvedUsers()).filter(u => u.id !== req.auth.uid && (u.fcmTokens || []).length);
   let persons = 0;
   for (const u of users) {
-    const ok = await pushTo(u, lang => (tr[lang] && tr[lang][0]) || text, lang => pick(lang, `Mitteilung von ${from}`, `Mesaj de la ${from}`, `Aviso de ${from}`));
+    const ok = await pushTo(u, lang => (photos.length ? '📷 ' : '') + ((tr[lang] && tr[lang][0]) || text || pick(lang, 'Neues Foto', 'Fotografie nouă', 'Nova foto')), lang => pick(lang, `Mitteilung von ${from}`, `Mesaj de la ${from}`, `Aviso de ${from}`));
     if (ok) persons++;
   }
-  await db.collection('broadcasts').add({ text, by: from, byUid: req.auth.uid, created: Date.now(), persons, trl: { de: tr.de[0], ro: tr.ro[0], pt: tr.pt[0] } });
+  await db.collection('broadcasts').add({ text, photos, by: from, byUid: req.auth.uid, created: Date.now(), persons, trl: { de: tr.de[0], ro: tr.ro[0], pt: tr.pt[0] } });
   return { persons, total: (await approvedUsers()).length - 1 };
 });
 

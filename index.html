@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-08 D';
+const APP_VERSION='2026-12-08 E';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -1702,20 +1702,21 @@ function vHome(items,oc){
 /* Mitteilung an alle: nur Chef und Admin, Push über Cloud Function broadcast */
 const canBroadcast=()=>isAdmin()||roleOf(S.me)==='chef';
 /* Mitteilungen an alle: 24 Stunden auf der Startseite, beim ersten Öffnen danach als Pop-up (pro Gerät gemerkt) */
-const bcRecent=()=>(S.broadcasts||[]).filter(b=>b&&b.text&&Date.now()-(b.created||0)<864e5).sort((a,b)=>(b.created||0)-(a.created||0));
+const bcHas=b=>b&&(b.text||(b.photos||[]).length);
+const bcRecent=()=>(S.broadcasts||[]).filter(b=>bcHas(b)&&Date.now()-(b.created||0)<864e5).sort((a,b)=>(b.created||0)-(a.created||0));
 const bcText=b=>(b.trl&&b.trl[LANG])||b.text;
 const bcWhen=b=>new Date(b.created).toLocaleString(LOC,{weekday:'short',hour:'2-digit',minute:'2-digit'});
 function bcastBlock(){
   const l=bcRecent();if(!l.length)return '';
-  return `<section class="blk bc click" data-pl="bclist"><div class="blk-h"><h3>📣 Mitteilung${l.length>1?'en':''}</h3><span class="pill">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div><div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}<div class="p" style="padding:6px 0 8px;font-weight:700">Tippen: alle Mitteilungen ansehen →</div></section>`;
+  return `<section class="blk bc click" data-pl="bclist"><div class="blk-h"><h3>📣 Mitteilung${l.length>1?'en':''}</h3><span class="pill">${l.length}</span></div>${l.map(b=>`<div class="row"><div style="min-width:0"><div class="n" style="white-space:normal">${esc(bcText(b))}</div>${(b.photos||[]).map(p=>{const u=imgUrl(p);return u?`<img src="${u}" alt="" style="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin:6px 0">`:'<div class="p">Foto wird geladen …</div>'}).join('')}<div class="p">${esc(b.by||'')} · ${esc(bcWhen(b))}</div></div></div>`).join('')}<div class="p" style="padding:6px 0 8px;font-weight:700">Tippen: alle Mitteilungen ansehen →</div></section>`;
 }
 /* Reiter "Mitteilungen": alle der letzten 14 Tage, neueste zuerst */
 function bcastList(){
-  const all=(S.broadcasts||[]).filter(b=>b&&b.text).sort((a,b)=>(b.created||0)-(a.created||0));
+  const all=(S.broadcasts||[]).filter(bcHas).sort((a,b)=>(b.created||0)-(a.created||0));
   const d=document.createElement('div');d.className='cheers bcpop';
-  d.innerHTML=`<div style="max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch"><p><b>📣 Alle Mitteilungen</b></p>${all.length?all.map(b=>`<div style="text-align:left;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.2)"><div style="font-size:17px;line-height:1.4;font-weight:700">${esc(bcText(b))}</div><div class="hint">${esc(b.by||'')} · ${new Date(b.created).toLocaleString(LOC,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>`).join(''):'<div class="hint">Keine Mitteilungen in den letzten 14 Tagen.</div>'}<button class="btn" data-no="1" style="padding:16px">Schließen</button></div>`;
+  d.innerHTML=`<div style="max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch"><p><b>📣 Alle Mitteilungen</b></p>${all.length?all.map(b=>`<div style="text-align:left;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.2)"><div style="font-size:17px;line-height:1.4;font-weight:700">${esc(bcText(b))}</div>${bcImgs(b)}<div class="hint">${esc(b.by||'')} · ${new Date(b.created).toLocaleString(LOC,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>`).join(''):'<div class="hint">Keine Mitteilungen in den letzten 14 Tagen.</div>'}<button class="btn" data-no="1" style="padding:16px">Schließen</button></div>`;
   d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d)d.remove()});
-  document.body.appendChild(d);
+  document.body.appendChild(d);bcLoadImgs(d);
 }
 function bcastPopup(){
   if(cur.bcPop||!S.myUid)return;
@@ -1724,20 +1725,24 @@ function bcastPopup(){
   cur.bcPop=true;
   try{localStorage.setItem('droste-bc-seen',JSON.stringify(seen.concat(un.map(b=>b.id)).slice(-50)))}catch(x){}
   const d=document.createElement('div');d.className='cheers bcpop';
-  d.innerHTML=`<div><p><b>📣 Mitteilung${un.length>1?'en':''} von ${un.length>1?'Hof Droste':esc(un[0].by||'Hof Droste')}</b></p>${un.map(b=>`<div style="text-align:left;margin:10px 0;font-size:17px;line-height:1.4">${esc(bcText(b))}${un.length>1?`<div class="hint">${esc(b.by||'')} · ${esc(bcWhen(b))}</div>`:''}</div>`).join('')}<div style="height:8px"></div><button class="btn" data-no="1" style="padding:16px">Verstanden</button></div>`;
+  d.innerHTML=`<div style="max-height:80vh;overflow:auto"><p><b>📣 Mitteilung${un.length>1?'en':''} von ${un.length>1?'Hof Droste':esc(un[0].by||'Hof Droste')}</b></p>${un.map(b=>`<div style="text-align:left;margin:10px 0;font-size:17px;line-height:1.4">${esc(bcText(b))}${bcImgs(b)}${un.length>1?`<div class="hint">${esc(b.by||'')} · ${esc(bcWhen(b))}</div>`:''}</div>`).join('')}<div style="height:8px"></div><button class="btn" data-no="1" style="padding:16px">Verstanden</button></div>`;
   d.addEventListener('click',e=>{if(e.target.dataset.no||e.target===d){cur.bcPop=false;d.remove()}});
-  document.body.appendChild(d);
+  document.body.appendChild(d);bcLoadImgs(d);
 }
-function sendBroadcast(pre){
+const bcImgs=b=>(b.photos||[]).map(p=>`<img data-bcimg="${esc(p)}" alt="" style="display:block;width:100%;border-radius:12px;margin:8px 0;min-height:40px">`).join('');
+function bcLoadImgs(root){root.querySelectorAll('[data-bcimg]').forEach(im=>{if(window.cloud&&window.cloud.imageUrl)Promise.resolve(window.cloud.imageUrl(im.dataset.bcimg)).then(u=>{im.src=u}).catch(()=>{im.alt='Foto konnte nicht geladen werden'})})}
+function sendBroadcast(pre,prePhoto){
   if(!canBroadcast()||!window.cloud||!window.cloud.broadcast)return;
   const d=document.createElement('div');d.className='cheers';
-  d.innerHTML=`<div><p><b>Mitteilung an alle</b></p><div class="hint" style="margin-bottom:8px">Alle Mitarbeiter bekommen sie als Push, in ihrer Sprache.</div><textarea class="t" id="bc-text" rows="5" maxlength="500" placeholder="Was sollen alle wissen?">${esc(pre||'')}</textarea><div style="height:14px"></div><button class="btn" data-ok="1" style="padding:16px">An alle senden</button><div style="height:14px"></div><button class="btn sec" data-no="1" style="padding:16px">Abbrechen</button></div>`;
-  let busy=false;
+  d.innerHTML=`<div><p><b>Mitteilung an alle</b></p><div class="hint" style="margin-bottom:8px">Alle Mitarbeiter bekommen sie als Push, in ihrer Sprache.</div><textarea class="t" id="bc-text" rows="5" maxlength="500" placeholder="Was sollen alle wissen?">${esc(pre||'')}</textarea><label class="btn sec" style="display:block;text-align:center;margin:10px 0 0;padding:14px"><span id="bc-flabel">📷 Fotos hinzufügen</span><input type="file" accept="image/*" multiple id="bc-photo" hidden></label>${prePhoto?'<div class="hint">Das Foto aus der Meldung wird mitgeschickt.</div>':''}<div style="height:14px"></div><button class="btn" data-ok="1" style="padding:16px">An alle senden</button><div style="height:14px"></div><button class="btn sec" data-no="1" style="padding:16px">Abbrechen</button></div>`;
+  let busy=false,files=[];
+  d.addEventListener('change',e=>{if(e.target.id==='bc-photo'){files=Array.from(e.target.files||[]).slice(0,prePhoto?3:4);d.querySelector('#bc-flabel').textContent=files.length?'📷 Ausgewählt: '+files.length+' ✓':'📷 Fotos hinzufügen'}});
   d.addEventListener('click',async e=>{const x=e.target;
-    if(x.dataset.ok){if(busy)return;const txt=(d.querySelector('#bc-text').value||'').trim();if(!txt)return alert('Bitte einen Text eintragen.');
+    if(x.dataset.ok){if(busy)return;const txt=(d.querySelector('#bc-text').value||'').trim();if(!txt&&!files.length&&!prePhoto)return alert('Bitte einen Text eintragen.');
       if(!confirm('Diese Mitteilung jetzt an alle senden?\n\n'+txt))return;
       busy=true;x.textContent='Wird gesendet …';
-      try{const r=await window.cloud.broadcast(txt);d.innerHTML=`<div><p><b>Gesendet an ${r.persons} von ${r.total} Personen.</b></p><div class="hint" style="margin-bottom:10px">${r.persons<r.total?'Die anderen haben Benachrichtigungen nicht eingeschaltet.':''}</div><button class="btn" data-no="1" style="padding:16px">Schließen</button></div>`}
+      try{const photos=prePhoto?[prePhoto]:[];for(const f of files){const path='mitteilungen/'+uid()+'.jpg';await window.cloud.uploadImage(path,await shrinkImage(f,1280));photos.push(path)}
+        const r=await window.cloud.broadcast(txt,photos);d.innerHTML=`<div><p><b>Gesendet an ${r.persons} von ${r.total} Personen.</b></p><div class="hint" style="margin-bottom:10px">${r.persons<r.total?'Die anderen haben Benachrichtigungen nicht eingeschaltet.':''}</div><button class="btn" data-no="1" style="padding:16px">Schließen</button></div>`}
       catch(err){busy=false;x.textContent='An alle senden';alert('Senden hat nicht geklappt: '+(err&&err.message||err))}}
     else if(x.dataset.no||x===d)d.remove()});
   document.body.appendChild(d);setTimeout(()=>{const t=d.querySelector('#bc-text');if(t)t.focus()},50);
@@ -2294,7 +2299,7 @@ document.addEventListener('click',ev=>{
   if(a==='rankv'){cur.rankv=v;return render()}
   if(a==='bcast'){sendBroadcast();return}
   if(a==='bclist'){bcastList();return}
-  if(a==='rbcast'){const r=S.reports.find(x=>x.id===v);if(r)sendBroadcast(r.text||'');return}
+  if(a==='rbcast'){const r=S.reports.find(x=>x.id===v);if(r)sendBroadcast(r.text||'',r.photo||'');return}
   if(a==='pushtest'){const uid0=(S.userIds||{})[v];if(!uid0||!window.cloud||!window.cloud.testPush)return;toast('Testnachricht an '+v+' wird gesendet …');
     window.cloud.testPush(uid0).then(r=>{if(!r.devices)alert(v+' hat kein Gerät für Benachrichtigungen angemeldet.\n\nDie Person soll die App öffnen, im Profil Benachrichtigungen einschalten und die Erlaubnis geben.');
       else if(r.sent)alert('Testnachricht an '+v+' gesendet ('+r.sent+' von '+r.devices+' Geräten angenommen).\n\nKommt sie bei der Person nicht an, liegt es am Telefon: Mitteilungen für die App in den Geräteeinstellungen prüfen, Nicht stören und Fokus ausschalten.');

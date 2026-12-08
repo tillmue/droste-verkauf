@@ -516,3 +516,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **08.12.2026 C:** Admin sieht oben im Reiter Zahlen "Wer darf die Zahlen sehen?" (Haken je Person, `zahlenAccess`, nutzt das Recht `zahlen`). Wer nur `zahlen` ohne `staende` hat, bekommt den Reiter Stände mit Zahlen, ohne Packlisten.
 
 - **08.12.2026 D:** Reiter Stände hat zusätzlich "Meldungen" (`tab smeld`, `planMeld(SMELD)`): dieselben `reports` wie unter Plan, gefiltert auf Stand, Nachschub, Strichliste; "Neue Meldung" öffnet das Formular mit Kategorie Stand und aktuellem Stand.
+
+- **08.12.2026 E:** Mitteilung an alle mit bis zu 4 Fotos (`mitteilungen/<id>.jpg`, Storage-Regel greift über den Sammelpfad: Chef/Admin schreiben, Mitglieder lesen; Function `broadcast` nimmt `photos`, Text darf dann leer sein). Meldung als Mitteilung nimmt das Meldungsfoto mit. Fotos im Pop-up, Startseiten-Block und Liste. Function neu deployt.

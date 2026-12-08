@@ -1417,6 +1417,8 @@ window.PT_DICT={
 "Benachrichtigung: aus": "Notificação: desligada",
 "Meinen Standort verwenden": "Usar minha localização",
 "Bild öffnen": "Abrir imagem",
+"📷 Fotos hinzufügen": "📷 Adicionar fotos",
+"Das Foto aus der Meldung wird mitgeschickt.": "A foto do aviso será enviada junto.",
 "Hof: kein Aufbau durch uns. Verkauf und Bestand stehen unter Verkauf und Zahlen.": "Fazenda: a montagem não é nossa. Vendas e estoque estão em Vendas e Números.",
 "Tippen: alle Mitteilungen ansehen →": "Toque: ver todos os avisos →",
 "Alle Mitteilungen": "Todos os avisos",

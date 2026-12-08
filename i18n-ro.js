@@ -1418,6 +1418,8 @@ window.RO_DICT={
 "Benachrichtigung: aus": "Notificare: oprită",
 "Meinen Standort verwenden": "Folosește locația mea",
 "Bild öffnen": "Deschide imaginea",
+"📷 Fotos hinzufügen": "📷 Adaugă fotografii",
+"Das Foto aus der Meldung wird mitgeschickt.": "Fotografia din sesizare se trimite împreună.",
 "Hof: kein Aufbau durch uns. Verkauf und Bestand stehen unter Verkauf und Zahlen.": "Fermă: nu montăm noi. Vânzările și stocul sunt la Vânzare și Cifre.",
 "Tippen: alle Mitteilungen ansehen →": "Atinge: vezi toate mesajele →",
 "Alle Mitteilungen": "Toate mesajele",
