@@ -510,3 +510,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **06.12.2026 F:** Fehler behoben: Mitteilungs-Dokumente haben kein Feld `id` (von der Function per `add` angelegt), deshalb galt keine als gesehen und das Pop-up kam bei jedem Neuzeichnen (Reiterwechsel). `cloud.js` setzt die Dokument-ID jetzt als `id`.
 
 - **08.12.2026 A:** Alle Verkaufshöfe sind Stände (`stands/<id>.partner=true`: meyer, niendieck, buschmann, sannemann, hoppe, sehlmeyer, massmann) mit Verkauf, Bestand, Zahlen, Adresse und Öffnungszeiten (Website-Stand 08.12.). Standwahl zeigt "Höfe" getrennt, unter Aufbau/Abbau nur Adresse, Zeiten und Lieferungen. `partnersList()` blendet Namen aus, die als Hof-Stand angelegt sind.
+
+- **08.12.2026 B:** Aufträge mit `noStand:true` zählen nicht als Lieferung/Bestand eines Standes (Meyer-Nordhofe Handschein 19.11., 2 Bäume, auf Tills Wunsch; Auftrag bleibt erhalten).

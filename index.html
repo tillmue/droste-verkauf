@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-08 A';
+const APP_VERSION='2026-12-08 B';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -3482,7 +3482,7 @@ const ymdOf=at=>{const d=new Date(at);return d.getFullYear()+'-'+p2(d.getMonth()
 const linesTxt=s=>{const m={};(s.lines||[]).forEach(l=>{if(['Baum','Deko','Laternenbaum'].includes(l.c))m[l.c]=(m[l.c]||0)+(+l.q||0)});const nm={Baum:'Bäume',Deko:'Deko',Laternenbaum:'Laternenbäume'};return Object.entries(m).filter(x=>x[1]).map(([c,q])=>q+' '+nm[c]).join(', ')};
 function delivEntries(key){
   const out=[];
-  S.orders.filter(o=>!o.deleted&&partnerMatch({n:key.n},o.name)).forEach(o=>{
+  S.orders.filter(o=>!o.deleted&&!o.noStand&&partnerMatch({n:key.n},o.name)).forEach(o=>{
     const t=S.tours.find(x=>x.id===o.tourId&&!x.deleted),st=t&&t.stops&&t.stops[o.stopId];
     const done=o.status==='erledigt'||(st&&st.done&&st.outcome==='geliefert');if(!done)return;
     out.push({date:st&&st.doneAt?ymdOf(st.doneAt):(o.to||o.from||todayStr()),at:(st&&st.doneAt)||0,n:nTrees(o),by:(st&&st.doneBy)||(t&&t.driver)||'',what:(st&&linesTxt(st))||'',id:o.id})});
