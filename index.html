@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-08 C';
+const APP_VERSION='2026-12-08 D';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -722,13 +722,13 @@ function render(){
   if(!cur.fedit||tab!=='feld')document.body.classList.remove('fedit');
   if(tab==='auswertung'&&!isAdmin())tab='einstellungen';
   const items=[['ich',icon('ich'),'Übersicht'],['plan',icon('plan'),'Plan'],(has('staende')||has('zahlen'))?['staende',icon('staende'),'Stände']:null,(has('lieferungen')||has('bstand'))?['lieferungen',icon('lieferungen'),has('lieferungen')?'Logistik':'Standorte']:null,has('feld')?['feld',icon('feld'),'Schonung']:null,has('preise')?['preise',icon('preise'),'Preise']:null,has('kueche')?['kueche',icon('kueche'),'Küche']:null].filter(Boolean);
-  {const vis=items.map(i=>i[0]);if(['staende','lieferungen','feld','preise','kueche'].includes(tab)&&!vis.includes(tab))tab='plan';if((tab==='erfassen'||tab==='zahlen')&&!vis.includes('staende'))tab='plan'}
+  {const vis=items.map(i=>i[0]);if(['staende','lieferungen','feld','preise','kueche'].includes(tab)&&!vis.includes(tab))tab='plan';if((tab==='erfassen'||tab==='zahlen'||tab==='smeld')&&!vis.includes('staende'))tab='plan'}
   const nav=$('#nav'),oc=openCount();nav.style.display='';
   if(homeMode()){
     if(tab==='home'){nav.style.display='none';$('#pname').textContent=S.me;$('#av').textContent=S.me.trim().charAt(0).toUpperCase();$('#hstat').textContent=headerStat();vHome(items,oc);return}
     nav.innerHTML=`<button data-t="home" style="flex:1"><b>⊞</b>Startbildschirm</button>`;
   }else{if(tab==='home')tab='ich';
-  const nb=i=>`<button data-t="${i[0]}" class="${(i[0]===tab||(i[0]==='staende'&&(tab==='erfassen'||tab==='zahlen')))?'on':''}"><b>${i[1]}</b>${i[2]}${i[0]==='plan'&&oc?` (${oc})`:''}</button>`;
+  const nb=i=>`<button data-t="${i[0]}" class="${(i[0]===tab||(i[0]==='staende'&&(tab==='erfassen'||tab==='zahlen'||tab==='smeld')))?'on':''}"><b>${i[1]}</b>${i[2]}${i[0]==='plan'&&oc?` (${oc})`:''}</button>`;
   let main=items,more=[];
   if(uiNeu()&&items.length>5){const pk=['ich','plan','lieferungen','staende','feld','preise','kueche'].filter(k=>items.some(i=>i[0]===k)).slice(0,4);main=items.filter(i=>pk.includes(i[0]));more=items.filter(i=>!pk.includes(i[0]))}
   cur.moreItems=more;
@@ -737,9 +737,9 @@ function render(){
   nav.innerHTML=slots.join('')}
   $('#pname').textContent=S.me;$('#av').textContent=S.me.trim().charAt(0).toUpperCase();
   $('#hstat').textContent=headerStat();hofbarUpdate();
-  ({ich:uiNeu()?vIch:vIchAlt,staende:vStaende,lieferungen:uiNeu()?vLieferungen:vLieferungenAlt,feld:vFeld,erfassen:vErfassen,plan:vPlan,zahlen:()=>cur.zst?vStand():vGesamt(),preise:vPreise,kueche:vKueche,einstellungen:vDaten,anleitung:vAnleitung,auswertung:vAuswertung})[tab]();
+  ({ich:uiNeu()?vIch:vIchAlt,staende:vStaende,lieferungen:uiNeu()?vLieferungen:vLieferungenAlt,feld:vFeld,erfassen:vErfassen,plan:vPlan,zahlen:()=>cur.zst?vStand():vGesamt(),smeld:vStandMeld,preise:vPreise,kueche:vKueche,einstellungen:vDaten,anleitung:vAnleitung,auswertung:vAuswertung})[tab]();
   {const pt=pausedTour();if(pt)$('#app').insertAdjacentHTML('afterbegin',`<div class="tbanner" data-pl="tresume" data-v="${pt.id}" style="margin-top:4px">${esc(tourName(pt))} pausiert, tippen zum Fortsetzen →</div>`)}
-  if(tab==='staende'||tab==='erfassen'||tab==='zahlen'){const sg=standSeg();if(sg)$('#app').insertAdjacentHTML('afterbegin',sg)}
+  if(tab==='staende'||tab==='erfassen'||tab==='zahlen'||tab==='smeld'){const sg=standSeg();if(sg)$('#app').insertAdjacentHTML('afterbegin',sg)}
   blockify();
   renderSheet();
 }
@@ -1035,7 +1035,7 @@ document.addEventListener('click',ev=>{
     e.counts[p]=Math.max(0,(+e.counts[p]||0)+(t.dataset.a==='plus'?1:-1));save();return render();
   }
   if(t.parentElement&&t.parentElement.id==='nav'&&t.dataset.t==='mehr'){cur.sheet='mehr';return render()}
-  if(t.parentElement&&t.parentElement.id==='nav'){if(tab===t.dataset.t&&tab==='zahlen')cur.zst=false;const inS=['staende','erfassen','zahlen'].includes(tab);tab=t.dataset.t;if(tab==='staende'&&!inS&&salesStarted()){tab=has('verkauf')?'erfassen':has('zahlen')?'zahlen':'staende'};toTop();return render()}
+  if(t.parentElement&&t.parentElement.id==='nav'){if(tab===t.dataset.t&&tab==='zahlen')cur.zst=false;const inS=['staende','erfassen','zahlen','smeld'].includes(tab);tab=t.dataset.t;if(tab==='staende'&&!inS&&salesStarted()){tab=has('verkauf')?'erfassen':has('zahlen')?'zahlen':'staende'};toTop();return render()}
 });
 document.addEventListener('change',ev=>{
   const t=ev.target;
@@ -1674,14 +1674,14 @@ function reportForm(){
     <label class="btn sec" style="display:block;text-align:center;margin:0 0 8px">${cur.rfile?'Foto ausgewählt ✓':'Foto hinzufügen'}<input type="file" accept="image/*" id="rp-photo" hidden></label>
     <div class="mini"><button class="btn sec" data-pl="rcancel" style="margin:0">Abbrechen</button><button class="btn" data-pl="rsend" style="margin:0">Absenden</button></div>`:'<button class="btn sec" data-pl="rcancel" style="margin:0">Abbrechen</button>'}</div>`;
 }
-function planMeld(){
-  const all=seeAllReports(),mine=S.reports.filter(r=>!r.deleted&&(all||r.byUid===S.myUid||r.by===S.me)),cat=cur.rcat;
+function planMeld(only){
+  const all=seeAllReports(),mine=S.reports.filter(r=>!r.deleted&&(all||r.byUid===S.myUid||r.by===S.me)&&(!only||only.includes(r.cat))),cat=only&&!only.includes(cur.rcat)?'':cur.rcat;
   let st=cur.rst;if(!['offen','arbeit','erledigt'].includes(st))st=cur.rst='offen';
   const sOf=r=>r.status==='erledigt'?'erledigt':r.status==='arbeit'?'arbeit':'offen';
   const n={offen:0,arbeit:0,erledigt:0};mine.forEach(r=>n[sOf(r)]++);
   const list=mine.filter(r=>(!cat||r.cat===cat)&&sOf(r)===st).sort((a,b)=>(st==='erledigt'?0:(!!b.urgent-!!a.urgent))||((b.created||0)-(a.created||0)));
   const seg=`<div class="seg">${[['offen','Offen ('+n.offen+')'],['arbeit','In Arbeit ('+n.arbeit+')'],['erledigt','Erledigt ('+n.erledigt+')']].map(([k,l])=>`<button class="${st===k?'on':''}" data-pl="rst" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="chips">${[['','Alle']].concat(RCAT).map(([k,l])=>`<button class="chip ${cat===k?'on':''}" data-pl="rcatf" data-v="${k}">${l}</button>`).join('')}</div>`;
+    <div class="chips">${[['','Alle']].concat(only?RCAT.filter(c=>only.includes(c[0])):RCAT).map(([k,l])=>`<button class="chip ${cat===k?'on':''}" data-pl="rcatf" data-v="${k}">${l}</button>`).join('')}</div>`;
   const card=r=>{const url=r.photo?imgUrl(r.photo):'',s=sOf(r);
     const body=`<div style="margin-top:2px">${esc(trF(r,'text'))}</div>
       ${r.photo?(url?`<img class="rimg" src="${url}" alt="" data-pl="fzoom" data-v="${esc(url)}" style="max-height:200px;object-fit:cover">`:`<div class="hint">${IMGERR[r.photo]?'Foto konnte nicht geladen werden (Fehler: '+esc(IMGERR[r.photo])+').':'Foto wird geladen …'}</div>`):''}
@@ -1689,7 +1689,7 @@ function planMeld(){
       ${all&&s!=='erledigt'?`<div class="mini" style="margin:0 0 10px"><button class="btn sec" data-pl="rassign" data-v="${r.id}" style="margin:0">Zuweisen</button>${s==='offen'?`<button class="btn sec" data-pl="rwork" data-v="${r.id}" style="margin:0">In Arbeit</button>`:''}<button class="btn" data-pl="rdone" data-v="${r.id}" style="margin:0">Erledigt</button></div>`:''}
       ${canBroadcast()?`<div class="mini" style="margin:0 0 10px"><button class="btn sec" data-pl="rbcast" data-v="${r.id}" style="margin:0">📣 Als Mitteilung an alle</button></div>`:''}`;
     return blk(`${r.urgent?'<span class="bdg">Dringend</span> ':''}${catName(r.cat)}${repObj(r)?' · '+esc(repObj(r)):''}`,body,{tone:r.urgent&&s!=='erledigt'?'r':'',pill:pill(RST[r.status]||RST.neu,s==='erledigt'?'g':s==='arbeit'?'o':'')})};
-  return `<button class="qtile o" data-pl="drep" style="width:100%;flex-direction:row;justify-content:center;gap:12px;margin:4px 0 12px"><b>!</b>Neue Meldung</button>${seg}${list.map(card).join('')||'<div class="hint">Keine Meldungen in dieser Ansicht.</div>'}`;
+  return `<button class="qtile o" data-pl="${only?'dsmeld':'drep'}" style="width:100%;flex-direction:row;justify-content:center;gap:12px;margin:4px 0 12px"><b>!</b>Neue Meldung</button>${seg}${list.map(card).join('')||'<div class="hint">Keine Meldungen in dieser Ansicht.</div>'}`;
 }
 const homeMode=()=>{try{return localStorage.getItem('droste-home')==='1'}catch(e){return false}};
 const ICO={'kueche': '<path d="M4 11h16v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M2.5 11h19"/><path d="M8 8V5M12 8V3M16 8V5"/>', 'ich': '<rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/>', 'plan': '<rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 15l2.4 2.4L16 12"/>', 'staende': '<path d="M3.5 9.5L5 4h14l1.5 5.5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.5 0 2.8 2.8 0 0 0 6 0 2.8 2.8 0 0 0 5.5 0"/><path d="M5 12.5V20h14v-7.5"/><path d="M10 20v-4.5h4V20"/>', 'lieferungen': '<path d="M2 6.5h12.5V17H2z"/><path d="M14.5 10h4l3 3.2V17h-7z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>', 'feld': '<path d="M12 2.5l4.6 6.5h-2.7L18 15H6l4.1-6H7.4z"/><path d="M12 15v6"/>', 'preise': '<path d="M18 6.2A7.2 7.2 0 1 0 18 17.8"/><path d="M4 10.2h9.5M4 13.8h9.5"/>'};
@@ -2486,6 +2486,7 @@ document.addEventListener('click',ev=>{
     const o=st[i].order;st[i].order=st[j].order;st[j].order=o;save();return render();
   }
   if(a==='stab'){tab=v;cur.zst=false;toTop();return render()}
+  if(a==='dsmeld'){cur.sheet='rep';cur.rf={...newRf(),cat:'stand',obj:cur.stand||cur.pstand||''};cur.rfile=null;cur.rOpen=false;cur.tfOpen=false;return render()}
   if(a==='ps'){cur.pstand=v;return render()}
   if(a==='besopen'){cur.sheet='bes';return render()}
   if(a==='sselopen'){cur.ssk=v;cur.sheet='standsel';return render()}
@@ -2711,10 +2712,14 @@ const PLAN_IDS=['porta','media','schmidt','kallmeyer','hasbergen','quick','duetm
 const PORDER=['stand','wichtig','avobox','huette','werkzeug'];
 const standSeg=()=>{
   let c=[has('staende')?['staende','Aufbau/Abbau']:null,has('verkauf')?['erfassen','Verkauf']:null,has('zahlen')?['zahlen','Zahlen']:null].filter(Boolean);
-  if(salesStarted())c=c.slice(1).concat([c[0]]);
+  if(salesStarted()&&c[0]&&c[0][0]==='staende')c=c.slice(1).concat([c[0]]);
+  c.push(['smeld','Meldungen']);
   if(c.length<2)return '';
   return `<div class="seg">${c.map(([k,l])=>`<button class="${tab===k?'on':''}" data-pl="stab" data-v="${k}">${l}</button>`).join('')}</div>`;
 };
+/* Reiter Stände, Meldungen: dieselben Meldungen wie unter Plan, nur Stand, Nachschub und Strichliste */
+const SMELD=['stand','nachschub','strich'];
+function vStandMeld(){$('#app').innerHTML=planMeld(SMELD)}
 function vStaende(){
   const pnames=partnersList(),isPn=v=>typeof v==='string'&&v.startsWith('p:')&&pnames.some(p=>'p:'+p.n===v);
   const sid=(cur.pstand&&actStands().some(x=>x.id===cur.pstand))?cur.pstand:(actStands()[0]||{}).id;cur.pstand=sid;

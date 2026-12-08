@@ -514,3 +514,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **08.12.2026 B:** Aufträge mit `noStand:true` zählen nicht als Lieferung/Bestand eines Standes (Meyer-Nordhofe Handschein 19.11., 2 Bäume, auf Tills Wunsch; Auftrag bleibt erhalten).
 
 - **08.12.2026 C:** Admin sieht oben im Reiter Zahlen "Wer darf die Zahlen sehen?" (Haken je Person, `zahlenAccess`, nutzt das Recht `zahlen`). Wer nur `zahlen` ohne `staende` hat, bekommt den Reiter Stände mit Zahlen, ohne Packlisten.
+
+- **08.12.2026 D:** Reiter Stände hat zusätzlich "Meldungen" (`tab smeld`, `planMeld(SMELD)`): dieselben `reports` wie unter Plan, gefiltert auf Stand, Nachschub, Strichliste; "Neue Meldung" öffnet das Formular mit Kategorie Stand und aktuellem Stand.
