@@ -1418,6 +1418,7 @@ window.RO_DICT={
 "Benachrichtigung: aus": "Notificare: oprită",
 "Meinen Standort verwenden": "Folosește locația mea",
 "Bild öffnen": "Deschide imaginea",
+"Hof: kein Aufbau durch uns. Verkauf und Bestand stehen unter Verkauf und Zahlen.": "Fermă: nu montăm noi. Vânzările și stocul sunt la Vânzare și Cifre.",
 "Tippen: alle Mitteilungen ansehen →": "Atinge: vezi toate mesajele →",
 "Alle Mitteilungen": "Toate mesajele",
 "Keine Mitteilungen in den letzten 14 Tagen.": "Niciun mesaj în ultimele 14 zile.",

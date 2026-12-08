@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-06 F';
+const APP_VERSION='2026-12-08 A';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -671,7 +671,8 @@ function standSel(){
   const k=cur.ssk||'p',pn=partnersList(),sel=k==='p'?cur.pstand:cur.stand;
   const tile=(id,name,sub)=>`<button class="stile ${id===sel?'on':''}" data-pl="sselpick" data-v="${esc(id)}"><b>${esc(name)}</b>${sub?`<small>${sub}</small>`:''}</button>`;
   return `<div class="n" style="font-size:21px;margin:0 0 12px">Stand wählen</div>${k==='z'?`<button class="btn sec" data-pl="sselpick" data-v="@all" style="margin:0 0 12px">Alle Stände (Gesamt)</button>`:''}
-    <div class="sgrid">${actStands().map(x=>tile(x.id,x.name,x.address?esc(String(x.address).split(',')[0]):'')).join('')}</div>
+    <div class="sgrid">${actStands().filter(x=>!x.partner).map(x=>tile(x.id,x.name,x.address?esc(String(x.address).split(',')[0]):'')).join('')}</div>
+    ${actStands().some(x=>x.partner)?`<h3>Höfe</h3><div class="sgrid">${actStands().filter(x=>x.partner).map(x=>tile(x.id,x.name,x.address?esc(String(x.address).split(',')[0]):'')).join('')}</div>`:''}
     ${k==='v'&&pn.length?`<h3>Partnerstände</h3><div class="sgrid">${pn.map(x=>tile('p:'+x.n,x.n,'')).join('')}</div>`:''}
     <button class="btn sec" data-pl="sselclose" style="margin:14px 0 0">Schließen</button>`;
 }
@@ -2723,6 +2724,7 @@ function vStaende(){
   const addrBox=(stN.address||stN.contact||stN.hours||stN.power||stN.buildDate||stN.teardownDate)?`<section class="blk"><div class="blk-h"><h3>Adresse und Infos</h3></div>${stN.address?`<div class="n">${esc(stN.address)}</div><div class="mini" style="margin:8px 0">${routeBtns(gmapsUrl(stN.address),appleUrl(stN.address))}</div>`:''}${kv('Ansprechpartner',stN.contact)}${kv('Öffnungszeiten',stN.hours)}${kv('Starkstrom',stN.power)}${kv('Aufbau am',stN.buildDate?wdD(stN.buildDate):'')}${kv('Abbau am',stN.teardownDate?wdD(stN.teardownDate):'')}</section>`:'';
   const planB=(PLAN_IDS.includes(sid)&&mode!=='z')?`<div class="mini" style="margin:0 0 14px"><button class="btn sec" data-pl="splan" data-v="${sid}|aufbau" style="margin:0">Aufbauplan</button>${mode==='a'?`<button class="btn sec" data-pl="splan" data-v="${sid}|lage" style="margin:0">Lageplan</button>`:''}</div>`:'';
   const seg=`<div class="seg">${['p','a','z'].map(m=>`<button class="${mode===m?'on':''}" data-pl="pmode" data-v="${m}">${PMODE[m]}</button>`).join('')}</div>`;
+  if(!pk&&stN.partner){$('#app').innerHTML=chips+delivBlock({id:sid,n:stN.name})+'<div class="hint">Hof: kein Aufbau durch uns. Verkauf und Bestand stehen unter Verkauf und Zahlen.</div>';return}
   if(!pk){$('#app').innerHTML=chips+planB+`<div class="hint">Für diesen Stand gibt es noch keine Packliste.${isAdmin()?' Als Admin spielst du sie unter Daten, Kalender importieren ein.':''}</div>`;return}
   const chk=pk.checks||{},on=i=>!!(chk[i.id]&&chk[i.id][mode]);
   const gOf=k=>pk.groups.find(g=>g.key===k);
@@ -2753,7 +2755,7 @@ function vStaende(){
 /* ---------- Lieferungen: Touren pro Tag ---------- */
 const DEF_VEH=['Transit Reinhard','Vito Felix','Pritsche Hegger','Kasten Hegger','(T5 Kimme)','(T5 Magnus)','(Ranger Felix)','(Ford Galaxy, kein Lieferfahrzeug)'];
 const DEF_PARTNER=['Sannemann | Belmer Str. 96, 49084 Osnabrück-Schinkel','Hoppe | Dorfstraße 30, 49565 Bramsche','Sehlmeyer | Stirper Str. 42, 49163 Bohmte-Stirpe','Massmann | Flachswandstraße 15, 49152 Bad Essen'];
-const partnersList=()=>(((S.hofInfo&&S.hofInfo.partners)||DEF_PARTNER.join('\n')).split('\n').map(x=>x.trim()).filter(Boolean)).map(l=>{const i=l.indexOf('|');return i<0?{n:l,a:''}:{n:l.slice(0,i).trim(),a:l.slice(i+1).trim()}});
+const partnersList=()=>(((S.hofInfo&&S.hofInfo.partners)||DEF_PARTNER.join('\n')).split('\n').map(x=>x.trim()).filter(Boolean)).map(l=>{const i=l.indexOf('|');return i<0?{n:l,a:''}:{n:l.slice(0,i).trim(),a:l.slice(i+1).trim()}}).filter(p=>!S.stands.some(x=>x.partner&&x.name===p.n));
 const DEF_TRL=['Holzanhänger 1-achser 1','Holzanhänger 1-achser 2','Kipper','Tandem Grün','Kofferanhänger Reinhard','Helges Anhänger','Planenanhänger Reinhard','Autotransporter Reinhard','Langer Anhänger','(Blauer Anhänger Felix)','(Peter Kipper)','(Peter Gitter)','(Peter Einachser)'];
 const trailersList=()=>(S.hofInfo&&S.hofInfo.trailers&&S.hofInfo.trailers.length)?S.hofInfo.trailers:DEF_TRL;
 const vehiclesList=()=>(S.hofInfo&&S.hofInfo.vehicles&&S.hofInfo.vehicles.length)?S.hofInfo.vehicles:DEF_VEH;

@@ -508,3 +508,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **06.12.2026 E:** Mitteilungs-Pop-up gilt ab dem Anzeigen als gesehen (nicht erst bei "Verstanden"), erscheint also pro Gerät und Mitteilung genau einmal; danach nur noch Startseite und Liste.
 
 - **06.12.2026 F:** Fehler behoben: Mitteilungs-Dokumente haben kein Feld `id` (von der Function per `add` angelegt), deshalb galt keine als gesehen und das Pop-up kam bei jedem Neuzeichnen (Reiterwechsel). `cloud.js` setzt die Dokument-ID jetzt als `id`.
+
+- **08.12.2026 A:** Alle Verkaufshöfe sind Stände (`stands/<id>.partner=true`: meyer, niendieck, buschmann, sannemann, hoppe, sehlmeyer, massmann) mit Verkauf, Bestand, Zahlen, Adresse und Öffnungszeiten (Website-Stand 08.12.). Standwahl zeigt "Höfe" getrennt, unter Aufbau/Abbau nur Adresse, Zeiten und Lieferungen. `partnersList()` blendet Namen aus, die als Hof-Stand angelegt sind.
