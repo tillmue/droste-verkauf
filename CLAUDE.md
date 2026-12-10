@@ -518,3 +518,5 @@ Grundlage: Apple Human Interface Guidelines (Layout, Color, Dark Mode, Typograph
 - **08.12.2026 D:** Reiter Stände hat zusätzlich "Meldungen" (`tab smeld`, `planMeld(SMELD)`): dieselben `reports` wie unter Plan, gefiltert auf Stand, Nachschub, Strichliste; "Neue Meldung" öffnet das Formular mit Kategorie Stand und aktuellem Stand.
 
 - **08.12.2026 E:** Mitteilung an alle mit bis zu 4 Fotos (`mitteilungen/<id>.jpg`, Storage-Regel greift über den Sammelpfad: Chef/Admin schreiben, Mitglieder lesen; Function `broadcast` nimmt `photos`, Text darf dann leer sein). Meldung als Mitteilung nimmt das Meldungsfoto mit. Fotos im Pop-up, Startseiten-Block und Liste. Function neu deployt.
+
+- **10.12.2026 A:** Reiter Stände hat "Gutscheine" (`tab sgut`, `vGutscheine`): Carolinum Osnabrück (Abi 2027), kein Rabatt, Gutschein nur annehmen und am Hof abgeben; Bilder `gutschein-1.jpg`, `gutschein-2.jpg` (Seiten 1 und 2 der PDF, im Service Worker gecacht, Tippen zoomt). Bestellung "Familie Roling" in `bestellungen/roling1` angelegt (Lieferung 10.12. oder 11.12., Standort nur Koordinaten, bestellt am 02.12.; Bäume und Preis offen).

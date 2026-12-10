@@ -477,7 +477,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-08 E';
+const APP_VERSION='2026-12-10 A';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -722,13 +722,13 @@ function render(){
   if(!cur.fedit||tab!=='feld')document.body.classList.remove('fedit');
   if(tab==='auswertung'&&!isAdmin())tab='einstellungen';
   const items=[['ich',icon('ich'),'Übersicht'],['plan',icon('plan'),'Plan'],(has('staende')||has('zahlen'))?['staende',icon('staende'),'Stände']:null,(has('lieferungen')||has('bstand'))?['lieferungen',icon('lieferungen'),has('lieferungen')?'Logistik':'Standorte']:null,has('feld')?['feld',icon('feld'),'Schonung']:null,has('preise')?['preise',icon('preise'),'Preise']:null,has('kueche')?['kueche',icon('kueche'),'Küche']:null].filter(Boolean);
-  {const vis=items.map(i=>i[0]);if(['staende','lieferungen','feld','preise','kueche'].includes(tab)&&!vis.includes(tab))tab='plan';if((tab==='erfassen'||tab==='zahlen'||tab==='smeld')&&!vis.includes('staende'))tab='plan'}
+  {const vis=items.map(i=>i[0]);if(['staende','lieferungen','feld','preise','kueche'].includes(tab)&&!vis.includes(tab))tab='plan';if((tab==='erfassen'||tab==='zahlen'||tab==='smeld'||tab==='sgut')&&!vis.includes('staende'))tab='plan'}
   const nav=$('#nav'),oc=openCount();nav.style.display='';
   if(homeMode()){
     if(tab==='home'){nav.style.display='none';$('#pname').textContent=S.me;$('#av').textContent=S.me.trim().charAt(0).toUpperCase();$('#hstat').textContent=headerStat();vHome(items,oc);return}
     nav.innerHTML=`<button data-t="home" style="flex:1"><b>⊞</b>Startbildschirm</button>`;
   }else{if(tab==='home')tab='ich';
-  const nb=i=>`<button data-t="${i[0]}" class="${(i[0]===tab||(i[0]==='staende'&&(tab==='erfassen'||tab==='zahlen'||tab==='smeld')))?'on':''}"><b>${i[1]}</b>${i[2]}${i[0]==='plan'&&oc?` (${oc})`:''}</button>`;
+  const nb=i=>`<button data-t="${i[0]}" class="${(i[0]===tab||(i[0]==='staende'&&(tab==='erfassen'||tab==='zahlen'||tab==='smeld'||tab==='sgut')))?'on':''}"><b>${i[1]}</b>${i[2]}${i[0]==='plan'&&oc?` (${oc})`:''}</button>`;
   let main=items,more=[];
   if(uiNeu()&&items.length>5){const pk=['ich','plan','lieferungen','staende','feld','preise','kueche'].filter(k=>items.some(i=>i[0]===k)).slice(0,4);main=items.filter(i=>pk.includes(i[0]));more=items.filter(i=>!pk.includes(i[0]))}
   cur.moreItems=more;
@@ -737,9 +737,9 @@ function render(){
   nav.innerHTML=slots.join('')}
   $('#pname').textContent=S.me;$('#av').textContent=S.me.trim().charAt(0).toUpperCase();
   $('#hstat').textContent=headerStat();hofbarUpdate();
-  ({ich:uiNeu()?vIch:vIchAlt,staende:vStaende,lieferungen:uiNeu()?vLieferungen:vLieferungenAlt,feld:vFeld,erfassen:vErfassen,plan:vPlan,zahlen:()=>cur.zst?vStand():vGesamt(),smeld:vStandMeld,preise:vPreise,kueche:vKueche,einstellungen:vDaten,anleitung:vAnleitung,auswertung:vAuswertung})[tab]();
+  ({ich:uiNeu()?vIch:vIchAlt,staende:vStaende,lieferungen:uiNeu()?vLieferungen:vLieferungenAlt,feld:vFeld,erfassen:vErfassen,plan:vPlan,zahlen:()=>cur.zst?vStand():vGesamt(),smeld:vStandMeld,sgut:vGutscheine,preise:vPreise,kueche:vKueche,einstellungen:vDaten,anleitung:vAnleitung,auswertung:vAuswertung})[tab]();
   {const pt=pausedTour();if(pt)$('#app').insertAdjacentHTML('afterbegin',`<div class="tbanner" data-pl="tresume" data-v="${pt.id}" style="margin-top:4px">${esc(tourName(pt))} pausiert, tippen zum Fortsetzen →</div>`)}
-  if(tab==='staende'||tab==='erfassen'||tab==='zahlen'||tab==='smeld'){const sg=standSeg();if(sg)$('#app').insertAdjacentHTML('afterbegin',sg)}
+  if(tab==='staende'||tab==='erfassen'||tab==='zahlen'||tab==='smeld'||tab==='sgut'){const sg=standSeg();if(sg)$('#app').insertAdjacentHTML('afterbegin',sg)}
   blockify();
   renderSheet();
 }
@@ -1035,7 +1035,7 @@ document.addEventListener('click',ev=>{
     e.counts[p]=Math.max(0,(+e.counts[p]||0)+(t.dataset.a==='plus'?1:-1));save();return render();
   }
   if(t.parentElement&&t.parentElement.id==='nav'&&t.dataset.t==='mehr'){cur.sheet='mehr';return render()}
-  if(t.parentElement&&t.parentElement.id==='nav'){if(tab===t.dataset.t&&tab==='zahlen')cur.zst=false;const inS=['staende','erfassen','zahlen','smeld'].includes(tab);tab=t.dataset.t;if(tab==='staende'&&!inS&&salesStarted()){tab=has('verkauf')?'erfassen':has('zahlen')?'zahlen':'staende'};toTop();return render()}
+  if(t.parentElement&&t.parentElement.id==='nav'){if(tab===t.dataset.t&&tab==='zahlen')cur.zst=false;const inS=['staende','erfassen','zahlen','smeld','sgut'].includes(tab);tab=t.dataset.t;if(tab==='staende'&&!inS&&salesStarted()){tab=has('verkauf')?'erfassen':has('zahlen')?'zahlen':'staende'};toTop();return render()}
 });
 document.addEventListener('change',ev=>{
   const t=ev.target;
@@ -2718,13 +2718,19 @@ const PORDER=['stand','wichtig','avobox','huette','werkzeug'];
 const standSeg=()=>{
   let c=[has('staende')?['staende','Aufbau/Abbau']:null,has('verkauf')?['erfassen','Verkauf']:null,has('zahlen')?['zahlen','Zahlen']:null].filter(Boolean);
   if(salesStarted()&&c[0]&&c[0][0]==='staende')c=c.slice(1).concat([c[0]]);
-  c.push(['smeld','Meldungen']);
+  c.push(['smeld','Meldungen']);c.push(['sgut','Gutscheine']);
   if(c.length<2)return '';
   return `<div class="seg">${c.map(([k,l])=>`<button class="${tab===k?'on':''}" data-pl="stab" data-v="${k}">${l}</button>`).join('')}</div>`;
 };
 /* Reiter Stände, Meldungen: dieselben Meldungen wie unter Plan, nur Stand, Nachschub und Strichliste */
 const SMELD=['stand','nachschub','strich'];
 function vStandMeld(){$('#app').innerHTML=planMeld(SMELD)}
+/* Reiter Stände, Gutscheine: allgemeine Info für alle Verkäufer */
+function vGutscheine(){
+  const img=f=>`<img class="rimg" src="${f}" alt="Gutschein Carolinum" data-pl="fzoom" data-v="${f}" style="margin:0 0 10px;cursor:zoom-in">`;
+  $('#app').innerHTML=`<h2 style="margin-top:4px">Gutscheine</h2>
+    ${blk('Carolinum Osnabrück (Abi 2027)',`<div class="n">Kein Rabatt.</div><div class="p" style="margin:6px 0 12px">Den Gutschein nur annehmen und am Hof abgeben.</div>${img('gutschein-1.jpg')}${img('gutschein-2.jpg')}<div class="hint">Tippe auf ein Bild zum Vergrößern.</div>`,{tone:'blue'})}`;
+}
 function vStaende(){
   const pnames=partnersList(),isPn=v=>typeof v==='string'&&v.startsWith('p:')&&pnames.some(p=>'p:'+p.n===v);
   const sid=(cur.pstand&&actStands().some(x=>x.id===cur.pstand))?cur.pstand:(actStands()[0]||{}).id;cur.pstand=sid;
