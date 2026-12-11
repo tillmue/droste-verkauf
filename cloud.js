@@ -56,6 +56,7 @@ function initCloud(FB) {
     orders:   { get: () => T.S.orders.map(x => [x.id, x]), put: m => { T.S.orders = Object.values(m); }, del: true },
     bestellungen: { get: () => T.S.bestellungen.map(x => [x.id, x]), put: m => { T.S.bestellungen = Object.values(m); }, del: false },
     days:     { get: () => T.S.days.map(x => [x.id, x]), put: m => { T.S.days = Object.values(m); }, del: false },
+    traffic:  { get: () => (T.S.traffic || []).map(x => [x.id, x]), put: m => { T.S.traffic = Object.values(m); }, del: false },
     shopping: { get: () => T.S.shopping.map(x => [x.id, x]), put: m => { T.S.shopping = Object.values(m); }, del: false },
     penalties:{ get: () => T.S.penalties.map(x => [x.id, x]), put: m => { T.S.penalties = Object.values(m); }, del: false },
     products: { get: () => T.S.products.map(x => [x.id, x]), ordered: true, del: true,
@@ -149,6 +150,7 @@ function initCloud(FB) {
     const base = FB.collection(db, name);
     let qs = [base];
     if (name === 'notes' && profile.role !== 'admin') qs = [FB.query(base, FB.where('ownerUid', '==', uid))];
+    if (name === 'traffic') qs = [FB.query(base, FB.where('created', '>', Date.now() - 24 * 3600 * 1000))];
     if (name === 'broadcasts') qs = [FB.query(base, FB.where('created', '>', Date.now() - 14 * 24 * 3600 * 1000))];
     if (name === 'questions' && !['admin', 'demo'].includes(profile.role)) qs = [FB.query(base, FB.where('byUid', '==', uid))];
     if (name === 'tours' && !T.permFor(profile, 'toursAll') && !T.permFor(profile, 'lieferplanung'))
@@ -192,7 +194,7 @@ function initCloud(FB) {
     deactivate(); activeKey = key; T.attReady = false;
     T.backupLocal();
     const S = T.S;
-    S.tasks = []; S.events = []; S.notes = []; S.penalties = []; S.shopping = []; S.reports = []; S.orders = []; S.bestellungen = []; S.days = []; S.questions = []; S.broadcasts = []; S.stats = {}; S.attendance = []; S.treeSpots = []; S.meals = []; S.attMan = []; S.attStats = {}; S.packs = []; S.tours = []; S.feld = []; S.hofInfo = { address: '' }; S.moves = []; S.entries = {}; S.products = []; S.stands = [];
+    S.tasks = []; S.events = []; S.notes = []; S.penalties = []; S.shopping = []; S.reports = []; S.orders = []; S.bestellungen = []; S.days = []; S.questions = []; S.broadcasts = []; S.traffic = []; S.stats = {}; S.attendance = []; S.treeSpots = []; S.meals = []; S.attMan = []; S.attStats = {}; S.packs = []; S.tours = []; S.feld = []; S.hofInfo = { address: '' }; S.moves = []; S.entries = {}; S.products = []; S.stands = [];
     unsubs.push(FB.onSnapshot(FB.collection(db, 'users'), snap => {
       const arr = []; snap.forEach(ds => arr.push({ id: ds.id, ...ds.data() }));
       arr.sort((a, b) => (a.created || 0) - (b.created || 0));
@@ -200,7 +202,7 @@ function initCloud(FB) {
       arr.forEach(u => { if (u.alwaysEat) S.pAlways[u.name] = true; if ((u.fcmTokens || []).length) S.pushOn[u.name] = true; else if (u.pushErr) S.pushErr[u.name] = u.pushErr; S.roles[u.name] = u.role; S.approved[u.name] = u.approved === true; S.userIds[u.name] = u.id; S.emails[u.name] = u.email || ''; S.emailVerified[u.name] = u.emailVerified === true; if (u.perms) S.perms[u.name] = u.perms; if (u.stand) S.pstand[u.name] = u.stand; if (u.bfHof) S.pbf[u.name] = true; if (u.kraft || u.lizenz) S.traits[u.name] = { kraft: u.kraft || 'normal', lizenz: u.lizenz || '' }; });
       T.softRender();
     }, err => console.error('users', err)));
-    ['tasks', 'events', 'notes', 'penalties', 'products', 'stands', 'settings', 'packs', 'reports', 'stats', 'questions', 'broadcasts'].forEach(listen);
+    ['tasks', 'events', 'notes', 'penalties', 'products', 'stands', 'settings', 'packs', 'reports', 'stats', 'questions', 'broadcasts', 'traffic'].forEach(listen);
     if (T.permFor(p, 'verkauf') || T.permFor(p, 'zahlen')) ['moves', 'sales'].forEach(listen);
     if (T.permFor(p, 'lieferungen') || T.permFor(p, 'lieferplanung')) { listen('tours'); listen('days'); }
     if (T.permFor(p, 'lieferplanung')) { listen('orders'); listen('bestellungen'); }

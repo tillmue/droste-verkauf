@@ -1418,6 +1418,17 @@ window.RO_DICT={
 "Benachrichtigung: aus": "Notificare: oprită",
 "Meinen Standort verwenden": "Folosește locația mea",
 "Bild öffnen": "Deschide imaginea",
+"🛣️ Verkehr": "🛣️ Trafic",
+"Vom Team gemeldet": "Raportat de echipă",
+"＋ Stau melden": "＋ Raportează ambuteiaj",
+"Stau melden": "Raportează ambuteiaj",
+"Ist vorbei": "S-a terminat",
+"Unfall": "Accident",
+"Sperrung": "Drum închis",
+"Danke": "Mulțumesc",
+"Bitte eintragen, wo genau.": "Te rog scrie unde exact.",
+"Alle sehen die Meldung 3 Stunden lang auf der Startseite.": "Toți văd raportul 3 ore pe pagina de start.",
+"Wo genau? (z. B. Neumarkt Richtung Bahnhof, nichts geht)": "Unde exact? (de ex. Neumarkt spre gară, nu se mișcă nimic)",
 "Autobahn-Meldungen gerade nicht erreichbar.": "Informațiile de pe autostradă nu sunt disponibile acum.",
 "Stau": "Ambuteiaj",
 "Geplante Sperrungen": "Închideri planificate",
@@ -1492,6 +1503,7 @@ window.RO_DICT={
 };
 
 window.RO_PATTERNS=[
+ [/^Gemeldet von (.+) · (.+) Uhr$/,(m,a,b)=>`Raportat de ${a} · ${b}`],
  [/^(.+) freigeben$/,(m,n)=>`Aprobă ${n}`],
  [/^Soll (.+) eine Einstand-Strafbierkiste bekommen\?$/,(m,n)=>`Să primească ${n} o ladă de bere de intrare?`],
  [/^Strafbierkiste von (.+) \(„(.+)“\) löschen\?$/,(m,a,b)=>`Ștergi lada de bere a lui ${a} („${b}”)?`],

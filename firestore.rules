@@ -165,6 +165,12 @@ service cloud.firestore {
     }
 
     // Mitteilungen an alle: von der Cloud Function broadcast geschrieben, jedes Mitglied liest
+    match /traffic/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.byUid == request.auth.uid;
+      allow update: if isMember();
+      allow delete: if false;
+    }
     match /broadcasts/{id} {
       allow read: if isMember();
       allow write: if false;

@@ -482,7 +482,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-11 A';
+const APP_VERSION='2026-12-11 B';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -525,7 +525,7 @@ const DEFAULT=()=>({
 let S;
 function normalizeS(){
   const D=['Cedric','Felix','Magnus','Lukas','Till','Rolf'];
-  S.tasks=S.tasks||[];S.notes=S.notes||[];S.events=S.events||[];S.penalties=S.penalties||[];S.shopping=S.shopping||[];S.reports=S.reports||[];S.orders=S.orders||[];S.bestellungen=S.bestellungen||[];S.days=S.days||[];S.rolesCfg=S.rolesCfg||{};S.questions=S.questions||[];S.broadcasts=S.broadcasts||[];S.stats=S.stats||{};S.treeSpots=S.treeSpots||[];S.attendance=S.attendance||[];S.meals=S.meals||[];S.attMan=S.attMan||[];S.attStats=S.attStats||{};S.packs=S.packs||[];S.tours=S.tours||[];S.feld=S.feld||[];S.perms=S.perms||{};S.traits=S.traits||{};S.approved=S.approved||{};S.emailVerified=S.emailVerified||{};S.hofInfo=S.hofInfo||{address:''};
+  S.tasks=S.tasks||[];S.notes=S.notes||[];S.events=S.events||[];S.penalties=S.penalties||[];S.shopping=S.shopping||[];S.reports=S.reports||[];S.orders=S.orders||[];S.bestellungen=S.bestellungen||[];S.days=S.days||[];S.rolesCfg=S.rolesCfg||{};S.questions=S.questions||[];S.broadcasts=S.broadcasts||[];S.traffic=S.traffic||[];S.stats=S.stats||{};S.treeSpots=S.treeSpots||[];S.attendance=S.attendance||[];S.meals=S.meals||[];S.attMan=S.attMan||[];S.attStats=S.attStats||{};S.packs=S.packs||[];S.tours=S.tours||[];S.feld=S.feld||[];S.perms=S.perms||{};S.traits=S.traits||{};S.approved=S.approved||{};S.emailVerified=S.emailVerified||{};S.hofInfo=S.hofInfo||{address:''};
   if(CLOUD){S.people=S.people||[];S.roles=S.roles||{}}
   else{S.people=[...D,...(S.people||[]).filter(n=>!D.includes(n))];
     S.roles=S.roles||{};D.forEach(n=>{if(!S.roles[n])S.roles[n]=n==='Till'?'admin':n==='Rolf'?'verkauf':'team'})}
@@ -1727,22 +1727,41 @@ function abLoad(force){
   });
 }
 setInterval(()=>{if(document.visibilityState==='visible'&&(tab==='ich'||tab==='lieferungen')&&abShow())abLoad()},5*60000);
-const abShow=()=>has('lieferungen')||has('toursAll')||has('lieferplanung');
+const abShow=()=>true;
+const TR_KIND={stau:'Stau',unfall:'Unfall',sperrung:'Sperrung',sonst:'Sonstiges'};
+const trLive=()=>(S.traffic||[]).filter(x=>!x.deleted&&!x.done&&Date.now()-(x.created||0)<3*3600000).sort((a,b)=>(b.created||0)-(a.created||0));
+function trItem(x){const t=new Date(x.created||0).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
+  return `<div class="row" style="display:block"><div class="n" style="white-space:normal"><span class="ab-tag s">${TR_KIND[x.kind]||'Stau'}</span>${esc(trF(x,'text'))}</div>
+    <div class="p">Gemeldet von ${esc(x.by||'')} · ${t} Uhr</div><button class="btn sec" data-pl="trdone" data-v="${esc(x.id)}" style="margin:8px 0 0;padding:10px">Ist vorbei</button></div>`}
+function trNew(){
+  const d=document.createElement('div');d.className='cheers';let kind='stau';
+  const chips=()=>Object.entries(TR_KIND).map(([k,l])=>`<button class="chip ${k===kind?'on':''}" data-k="${k}" style="margin:0 6px 6px 0">${l}</button>`).join('');
+  d.innerHTML=`<div><p><b>Stau melden</b></p><div class="hint" style="margin-bottom:8px">Alle sehen die Meldung 3 Stunden lang auf der Startseite.</div><div id="tr-k">${chips()}</div><textarea class="t" id="tr-text" rows="3" maxlength="300" placeholder="Wo genau? (z. B. Neumarkt Richtung Bahnhof, nichts geht)"></textarea><div style="height:14px"></div><button class="btn" data-ok="1" style="padding:16px">Melden</button><div style="height:14px"></div><button class="btn sec" data-no="1" style="padding:16px">Abbrechen</button></div>`;
+  d.addEventListener('click',e=>{const x=e.target;
+    if(x.dataset.k){kind=x.dataset.k;d.querySelector('#tr-k').innerHTML=chips();return}
+    if(x.dataset.ok){const txt=(d.querySelector('#tr-text').value||'').trim();if(!txt)return alert('Bitte eintragen, wo genau.');
+      S.traffic=S.traffic||[];S.traffic.push({id:uid(),kind,text:txt,by:S.me,byUid:S.myUid||'',created:Date.now(),done:false});save();d.remove();toast('Gemeldet');render()}
+    else if(x.dataset.no||x===d)d.remove()});
+  document.body.appendChild(d);setTimeout(()=>{const t=d.querySelector('#tr-text');if(t)t.focus()},50);
+}
 function abBlock(){
   if(!abShow())return '';
   abLoad();
-  if(!AB.data)return AB.err?blk('🛣️ Autobahn',`<div class="hint">${AB.err}</div>`):'';
+  const team=trLive(),newBtn=`<button class="btn sec" data-pl="trnew" style="margin:6px 0 10px">＋ Stau melden</button>`;
+  if(!AB.data)return blk('🛣️ Verkehr',`${team.map(trItem).join('')}${AB.err?`<div class="hint">${AB.err}</div>`:''}${newBtn}`,{});
   const stau=AB.data.filter(m=>m.kind==='warning'),now=AB.data.filter(m=>m.kind==='closure'&&!m.future),soon=AB.data.filter(m=>m.kind==='closure'&&m.future);
   const item=(m,tg)=>{const id=esc(m.identifier||m.title),op=cur.abOpen===id,dl=+m.delayTimeValue||0;
     return `<div class="row click" data-pl="abopen" data-v="${id}" style="display:block"><div class="n" style="white-space:normal"><span class="ab-tag ${tg}">${tg==='s'?'Stau':tg==='g'?'Gesperrt':'Geplant'}</span>${esc(m.title||m.road)}</div>
       <div class="p">${esc(String(m.subtitle||'').trim())}${dl?' · +'+dl+' Min.':''}</div>${op?`<div class="ab-d">${esc((m.description||[]).filter(Boolean).join('\n'))}</div>`:''}</div>`};
-  const tone=stau.length?'ab-r':now.length?'ab-o':'';
-  const pill=`<span class="pill">${stau.length?stau.length+' Stau':'kein Stau'}</span>`;
-  return `<section class="blk ${tone}"><div class="blk-h"><h3>🛣️ Autobahn A1 · A30 · A33</h3>${pill}</div>
+  const tone=stau.length||team.length?'ab-r':now.length?'ab-o':'';
+  const pill=`<span class="pill">${stau.length+team.length?(stau.length+team.length)+' Stau':'kein Stau'}</span>`;
+  return `<section class="blk ${tone}"><div class="blk-h"><h3>🛣️ Verkehr</h3>${pill}</div>
+    ${team.length?`<div class="sec-h" style="margin:4px 0 0">Vom Team gemeldet</div>${team.map(trItem).join('')}`:''}
+    <div class="sec-h" style="margin:8px 0 0">Autobahn A1 · A30 · A33</div>
     ${stau.map(m=>item(m,'s')).join('')}${now.map(m=>item(m,'g')).join('')}
     ${!stau.length&&!now.length?'<div class="p" style="margin:4px 0 8px">Gerade keine Staus oder Sperrungen im Umkreis von 40 km.</div>':''}
     ${soon.length?`<details${cur.abSoon?' open':''}><summary data-pl="absoon">Geplante Sperrungen <span>(${soon.length})</span></summary>${soon.map(m=>item(m,'b')).join('')}</details>`:''}
-    <div class="hint" style="margin:4px 0 6px">Autobahn GmbH · ${new Date(AB.at).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})} · <span>Tippe auf eine Meldung für Details.</span></div></section>`;
+    ${newBtn}<div class="hint" style="margin:4px 0 6px">Autobahn GmbH · ${new Date(AB.at).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})} · <span>Tippe auf eine Meldung für Details.</span></div></section>`;
 }
 function bcastBlock(){
   const l=bcRecent();if(!l.length)return '';
@@ -2528,6 +2547,8 @@ document.addEventListener('click',ev=>{
     const st=tourStops(t),i=st.findIndex(x=>x.id===sid),j=a==='stopup'?i-1:i+1;if(i<0||j<0||j>=st.length)return;
     const o=st[i].order;st[i].order=st[j].order;st[j].order=o;save();return render();
   }
+  if(a==='trnew'){trNew();return}
+  if(a==='trdone'){const x=(S.traffic||[]).find(y=>y.id===v);if(!x)return;x.done=true;x.doneBy=S.me;x.doneAt=Date.now();save();toast('Danke');return render()}
   if(a==='abopen'){cur.abOpen=cur.abOpen===v?'':v;return render()}
   if(a==='absoon'){ev.preventDefault();cur.abSoon=!cur.abSoon;return render()}
   if(a==='stab'){tab=v;cur.zst=false;toTop();return render()}
@@ -4450,7 +4471,7 @@ let needR=false;
 const editing=()=>{const a=document.activeElement,sh=document.getElementById('sheet');return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&($('#app').contains(a)||(sh&&sh.contains(a))))};
 function softRender(){if(editing()){needR=true;return}needR=false;render()}
 document.addEventListener('focusout',()=>{if(needR)setTimeout(()=>{if(!editing()){needR=false;render()}},250)});
-function wipe(){try{localStorage.removeItem(KEY)}catch(e){}hofbarUpdate(true);Object.assign(S,{orders:[],bestellungen:[],days:[],rolesCfg:{},feld:[],tours:[],reports:[],questions:[],broadcasts:[],stats:{},perms:{},packs:[],shopping:[],hofInfo:{address:''},tasks:[],events:[],notes:[],penalties:[],emailVerified:{},moves:[],entries:{},products:[],stands:[],people:[],roles:{},approved:{},userIds:{},me:'',myUid:''})}
+function wipe(){try{localStorage.removeItem(KEY)}catch(e){}hofbarUpdate(true);Object.assign(S,{orders:[],bestellungen:[],days:[],rolesCfg:{},feld:[],tours:[],reports:[],questions:[],broadcasts:[],traffic:[],stats:{},perms:{},packs:[],shopping:[],hofInfo:{address:''},tasks:[],events:[],notes:[],penalties:[],emailVerified:{},moves:[],entries:{},products:[],stands:[],people:[],roles:{},approved:{},userIds:{},me:'',myUid:''})}
 function backupLocal(){try{const raw=localStorage.getItem(KEY);if(raw&&!localStorage.getItem(KEY+'-lokal'))localStorage.setItem(KEY+'-lokal',raw)}catch(e){}}
 const APP={rollTasks,get S(){return S},set S(v){S=v},cur,render:()=>render(),softRender,updateHeader,toast,wipe,backupLocal,defaults:DEFAULT,presetFor,permFor:(pr,k)=>{const r=pr.role;if(r==='admin'||r==='demo')return true;const ov=pr.perms||{};return ov[k]!==undefined?!!ov[k]:!!presetFor(r)[k]},ready:false,status:'',setCloud(c){cur.cloud=c}};
 window.APP=APP;

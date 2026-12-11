@@ -1417,6 +1417,17 @@ window.PT_DICT={
 "Benachrichtigung: aus": "Notificação: desligada",
 "Meinen Standort verwenden": "Usar minha localização",
 "Bild öffnen": "Abrir imagem",
+"🛣️ Verkehr": "🛣️ Trânsito",
+"Vom Team gemeldet": "Relatado pela equipe",
+"＋ Stau melden": "＋ Relatar congestionamento",
+"Stau melden": "Relatar congestionamento",
+"Ist vorbei": "Já passou",
+"Unfall": "Acidente",
+"Sperrung": "Interdição",
+"Danke": "Obrigado",
+"Bitte eintragen, wo genau.": "Por favor, escreva onde exatamente.",
+"Alle sehen die Meldung 3 Stunden lang auf der Startseite.": "Todos veem o aviso por 3 horas na página inicial.",
+"Wo genau? (z. B. Neumarkt Richtung Bahnhof, nichts geht)": "Onde exatamente? (ex. Neumarkt em direção à estação, parado)",
 "Autobahn-Meldungen gerade nicht erreichbar.": "Informações da autoestrada indisponíveis no momento.",
 "Stau": "Congestionamento",
 "Geplante Sperrungen": "Interdições planejadas",
@@ -1491,6 +1502,7 @@ window.PT_DICT={
 };
 const _pl=(n,a,b)=>+n===1?a:b;
 window.PT_PATTERNS=[
+ [/^Gemeldet von (.+) · (.+) Uhr$/,(m,a,b)=>`Relatado por ${a} · ${b}`],
  [/^(.+) freigeben$/,(m,n)=>`Liberar ${n}`],
  [/^Soll (.+) eine Einstand-Strafbierkiste bekommen\?$/,(m,n)=>`${n} deve receber uma caixa de cerveja de boas-vindas?`],
  [/^Strafbierkiste von (.+) \(„(.+)“\) löschen\?$/,(m,a,b)=>`Excluir a caixa de cerveja de ${a} („${b}”)?`],

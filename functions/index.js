@@ -527,6 +527,7 @@ function autoTranslate(path, tf, nf) {
 exports.taskTranslate = autoTranslate('tasks/{id}', 'title', 'note');
 exports.eventTranslate = autoTranslate('events/{id}', 'title', 'note');
 exports.reportTranslate = autoTranslate('reports/{id}', 'text', null);
+exports.trafficTranslate = autoTranslate('traffic/{id}', 'text', null);
 exports.shoppingWritten = onDocumentWritten('shopping/{id}', async event => {
   const a = event.data.after.exists ? event.data.after.data() : null;
   const b = event.data.before.exists ? event.data.before.data() : null;
