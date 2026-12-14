@@ -482,7 +482,7 @@ const LANG=(()=>{try{const l=localStorage.getItem('droste-lang');return l==='ro'
 const LOC=LANG==='ro'?'ro-RO':LANG==='pt'?'pt-BR':'de-DE';
 document.documentElement.lang=LANG;
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG))});
-const APP_VERSION='2026-12-11 B';
+const APP_VERSION='2026-12-14 A';
 const CLOUD=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 /* Neue Oberfläche (25./26.11.2026), seit 26.11.2026 für alle freigegeben. Zurück zur alten Ansicht für alle außer Admin: isAdmin() ergänzen */
 const uiNeu=()=>{try{return !!(S&&S.me)}catch(e){return false}};
@@ -885,7 +885,7 @@ function blockify(){
     if(/^(Zurücksetzen|Löschen)/.test(t)&&!b.classList.contains('red')){b.classList.remove('sec');b.classList.add('no')}});
   /* Preise: Blöcke in Abschnitte gliedern */
   if(uiNeu()&&tab==='preise'&&!document.body.classList.contains('run')){
-    const G=[['Rechner',['Netto']],['Bäume',['Nordmann nach Etikett','Weitere']],['Schnittgrün',['Nordmanngrün','Nobilisgrün','Kiefergrün']],['Zubehör und Service',['Topfbäume und Ständer','Lieferung und Service']],['Zahlung',['Bezahlen per PayPal']]];
+    const G=[['Rechner',['Netto']],['Bäume',['Nordmann nach Etikett','Weitere']],['Schnittgrün',['Nordmanngrün','Nobilisgrün','Kiefergrün']],['Zubehör und Service',['Topfbäume und Ständer','Lieferung und Service']]];
     const secs=[...app.querySelectorAll(':scope>section.blk')],ttl=x=>{const h=x.querySelector('.blk-h h3');return h?h.textContent.trim():x.textContent.trim().slice(0,12)};
     G.forEach(([t,keys])=>{const first=secs.find(x=>keys.some(k=>ttl(x).startsWith(k)));if(first&&!app.querySelector('.sec-h[data-g="'+t+'"]')){const h=document.createElement('div');h.className='sec-h';h.dataset.g=t;h.textContent=t;first.before(h)}});
   }
@@ -1575,18 +1575,8 @@ function vPreise(){
       <button class="btn sec" data-pl="cartclear" data-v="H" style="margin:0">Löschen</button></div>
       <div class="hint">Alle Preise netto zzgl. MwSt, ab Hof. Lieferung zzgl.</div>${plGroups(PL_HAND).map(([g,l])=>`<h3>${g}</h3><div class="card">${l.map(row).join('')}</div>`).join('')}`;
   }
-  const qu=imgUrl('paypal/qr.png'),qfail=!!IMGERR['paypal/qr.png'];
-  $('#app').innerHTML=`<h2 style="margin-top:4px">Preise</h2>${seg}${body}
-    <h3>Bezahlen per PayPal</h3>
-    <div class="card pad" style="text-align:center">${qu?`<img src="${qu}" alt="PayPal" style="width:100%;max-width:300px;border-radius:14px;background:#fff">`:qfail?'<div id="qr" style="display:inline-block;background:#fff;padding:14px;border-radius:14px;min-width:120px;min-height:120px"></div>':'<div class="hint">QR-Code wird geladen …</div>'}
-    <div class="hint">${qu||(S.hofInfo&&S.hofInfo.paypal)?'QR-Code scannen und direkt per PayPal bezahlen.':'Beispiel-Code. Später ersetzt der PayPal-Code des Hofs diesen Platzhalter.'}</div></div>`;
+  $('#app').innerHTML=`<h2 style="margin-top:4px">Preise</h2>${seg}${body}`;
   if(tabN==='rechner')vatSync(cur.vLast);
-  if(!qu&&qfail)loadQr((S.hofInfo&&S.hofInfo.paypal)||'https://www.paypal.com/paypalme/BeispielHofDroste');
-}
-function loadQr(text){
-  const draw=()=>{const el=$('#qr');if(!el||!window.qrcode)return;const q=window.qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(6,0);const sv=el.querySelector('svg');if(sv){sv.style.width='180px';sv.style.height='180px';sv.style.display='block'}};
-  if(window.qrcode)return draw();
-  const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=draw;document.head.appendChild(sc);
 }
 
 /* ---------- Plan: Aufgaben, Kalender, Notizen ---------- */
@@ -4280,8 +4270,6 @@ function vDaten(){
   <input class="t" id="hof-svcPct" inputmode="numeric" value="${esc(String((S.hofInfo&&S.hofInfo.svcPct)||''))}" placeholder="100">
   <label class="f">MwSt-Satz in Prozent (Standard 7,8)</label>
   <input class="t" id="hof-vat" inputmode="decimal" value="${esc(String((S.hofInfo&&S.hofInfo.vat)||''))}" placeholder="7,8">
-  <label class="f">PayPal-Link für den QR-Code (Reiter Preise)</label>
-  <input class="t" id="hof-paypal" value="${esc((S.hofInfo&&S.hofInfo.paypal)||'')}" placeholder="https://www.paypal.com/paypalme/…" autocapitalize="none">
   <label class="f">Maschinen für Meldungen (eine pro Zeile)</label>
   <textarea class="t" id="hof-mach" rows="3">${esc(machinesList().join('\n'))}</textarea>
   <label class="f">Fahrzeuge für Touren (eins pro Zeile)</label>
@@ -4539,7 +4527,6 @@ document.addEventListener('change',ev=>{
   if(t.id==='hof-svcPct'){S.hofInfo={...S.hofInfo,svcPct:t.value.trim()};save()}
   if(t.id==='hof-resevery'){S.hofInfo={...S.hofInfo,reserveEvery:t.value.trim()};save()}
   if(t.id==='hof-vat'){S.hofInfo={...S.hofInfo,vat:t.value.trim()};save()}
-  if(t.id==='hof-paypal'){S.hofInfo={...S.hofInfo,paypal:t.value.trim()};save()}
   if(t.id==='frest-add'&&t.value){cur.fextra.push(t.value);render();return}
   if(t.id==='fadd'&&t.value&&feldCanEdit()){feldChange(curOrt(),t.value,1,'netz');return}
   if(t.id==='hof-orte'){S.hofInfo={...S.hofInfo,orte:t.value.trim()};save();return}
